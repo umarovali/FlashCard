@@ -1,0 +1,213 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id           String   @id @default(uuid())
+  firstName    String
+  lastName     String
+  phone        String   @unique
+  /// bcrypt; null — пользователь зарегистрирован до появления паролей, задаёт его через «Забыли пароль»
+  passwordHash String?
+  avatar       String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  sets        Set[]
+  reviews     Review[]
+  quizResults QuizResult[]
+  topics      Topic[]
+  scans       Scan[]
+  aiUsage     AiUsage[]
+  events      Event[]
+
+  /// По какому коду приглашения зарегистрировался (закрытый тест)
+  inviteCode String?
+  invite     InviteCode? @relation(fields: [inviteCode], references: [code], onDelete: SetNull)
+}
+
+model Set {
+  id        String   @id @default(uuid())
+  title     String
+  rangeFrom Int?
+  rangeTo   Int?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  cards Card[]
+
+  @@index([userId, createdAt])
+}
+
+model Card {
+  id             String    @id @default(uuid())
+  word           String
+  transcription  String?
+  /// { ru: string, kg?: string, uz?: string }
+  translation    Json
+  /// noun | verb | adjective | phrase | other
+  partOfSpeech   String
+  unitNumber     String?
+  position       Int       @default(0)
+  known          Boolean   @default(false)
+  reviewCount    Int       @default(0)
+  lastReviewedAt DateTime?
+  createdAt      DateTime  @default(now())
+
+  setId String
+  set   Set    @relation(fields: [setId], references: [id], onDelete: Cascade)
+
+  reviews Review[]
+  /// Темы слова: одну ставит ИИ при сканировании, остальные ученик добавляет сам
+  topics  Topic[]
+
+  @@index([setId, position])
+}
+
+/// Тема — способ смотреть на слова поперёк наборов. Прогресс «выучено» хранится в карточке, поэтому общий с наборами
+model Topic {
+  id        String   @id @default(uuid())
+  /// Готовая тема (animals, food…): название, иконку и цвет знает фронт. null — своя тема ученика
+  key       String?
+  /// Своя тема: название, иконка Phosphor (PawPrint…) и цвет (violet…)
+  name      String?
+  icon      String?
+  color     String?
+  /// Готовые темы нельзя удалить — только скрыть
+  hidden    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  cards Card[]
+
+  @@unique([userId, key])
+  @@index([userId])
+}
+
+model Review {
+  id        String   @id @default(uuid())
+  known     Boolean
+  createdAt DateTime @default(now())
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // При удалении карточки история остаётся — иначе пропадёт серия дней
+  cardId String?
+  card   Card?   @relation(fields: [cardId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt])
+}
+
+/// Итог теста или диктанта. Слова хранятся копией: результат не меняется, если карточку потом удалят
+model QuizResult {
+  id        String   @id @default(uuid())
+  /// test (знаю / не знаю) | dictation (ученик пишет ответ)
+  mode      String
+  /// Спрашивали в обе стороны: иногда перевод → английское слово
+  bothWays  Boolean  @default(false)
+  /// Язык перевода, на котором шёл тест: ru | kg | uz
+  lang      String
+  total     Int
+  /// 0–100; опечатка в диктанте — полбалла
+  score     Int
+  /// [{ cardId, word, transcription, partOfSpeech, reversed, prompt, expected, answer, verdict, accepted }]
+  items     Json
+  createdAt DateTime @default(now())
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+}
+
+/// Номер, подтверждённый в Telegram-боте кнопкой «Поделиться номером»: сюда бот шлёт коды
+model TelegramContact {
+  phone     String   @id
+  chatId    String
+  updatedAt DateTime @updatedAt
+}
+
+/// Озвучка слова от Google TTS: синтезируем один раз, дальше отдаём из базы — повторы бесплатны
+model TtsAudio {
+  /// sha1 от голоса и текста в нижнем регистре
+  key       String   @id
+  /// en-GB | en-US
+  accent    String
+  text      String
+  /// MP3
+  audio     Bytes
+  createdAt DateTime @default(now())
+}
+
+/// Код приглашения: пока идёт закрытый тест, зарегистрироваться можно только по коду
+model InviteCode {
+  code      String   @id
+  /// Для кого код — заметка админа
+  note      String?
+  maxUses   Int      @default(1)
+  usedCount Int      @default(0)
+  createdAt DateTime @default(now())
+
+  users User[]
+}
+
+/// Попытка скана страницы: по удачным считаем лимиты, по всем — аналитику
+model Scan {
+  id         String   @id @default(uuid())
+  /// ok | failed
+  status     String
+  /// Код ошибки, если не получилось (NO_WORDS, TOO_MANY_WORDS…)
+  errorCode  String?
+  cardsCount Int      @default(0)
+  durationMs Int
+  createdAt  DateTime @default(now())
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([createdAt])
+}
+
+/// Запрос к Claude: токены и цена — из них расходы в аналитике
+model AiUsage {
+  id           String   @id @default(uuid())
+  /// scan | grade | topics
+  kind         String
+  model        String
+  inputTokens  Int
+  outputTokens Int
+  costUsd      Float
+  createdAt    DateTime @default(now())
+
+  userId String?
+  user   User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+}
+
+/// Действие ученика в приложении: открыл, послушал слово, сменил акцент… Отсюда аналитика функций
+model Event {
+  id        String   @id @default(uuid())
+  /// app_open, speak, accent_change… — список в events.dto.ts
+  name      String
+  props     Json?
+  createdAt DateTime @default(now())
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([name, createdAt])
+  @@index([userId, createdAt])
+  @@index([createdAt])
+}

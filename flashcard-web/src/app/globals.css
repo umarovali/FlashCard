@@ -1,0 +1,380 @@
+/*
+ * Tailwind подключаем по частям: утилиты — БЕЗ каскадного слоя.
+ * Иначе глобальные стили antd-mobile (они вне слоёв, например `a { color: синий }`)
+ * всегда перебивают классы Tailwind, независимо от специфичности.
+ */
+@layer theme, base, components, utilities;
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/preflight.css' layer(base);
+@import 'tailwindcss/utilities.css';
+
+/* Тёмная тема по классу .dark (его ставит next-themes), а не по системной настройке */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ───────────── Цветовые токены: меняются в одном месте для обеих тем ───────────── */
+:root {
+  --bg: #f5f4fc;
+  --surface: #ffffff;
+  --surface-2: #f3f1fb;
+  --ink: #26215c;
+  --muted: #8a87a3;
+  --line: #eceaf7;
+  --brand: #4a3fa0;
+  --brand-text: #4a3fa0;
+  --brand-soft: #eae8f8;
+  --success: #2f9e5b;
+  --danger: #e5484d;
+  --shadow: 0 4px 16px rgba(74, 63, 160, 0.08);
+
+  /* Цвета частей речи — из ТЗ */
+  --noun-bg: #fbeaf0;
+  --noun-fg: #72243e;
+  --noun-title: #4b1528;
+  --verb-bg: #e6f1fb;
+  --verb-fg: #0c447c;
+  --verb-title: #082f57;
+  --adjective-bg: #faeeda;
+  --adjective-fg: #633806;
+  --adjective-title: #442603;
+  --phrase-bg: #f1efe8;
+  --phrase-fg: #444441;
+  --phrase-title: #2b2b29;
+  --other-bg: #eaf3de;
+  --other-fg: #27500a;
+  --other-title: #1a3806;
+}
+
+.dark {
+  --bg: #13111f;
+  --surface: #1c1a2e;
+  --surface-2: #24223a;
+  --ink: #e8e6ff;
+  --muted: #8b88a6;
+  --line: #2a2840;
+  --brand: #5b4fc4;
+  --brand-text: #a89ee8;
+  --brand-soft: #2a2547;
+  --success: #46b977;
+  --danger: #f2555a;
+  --shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+
+  --noun-bg: #3a1f2b;
+  --noun-fg: #f4c0d1;
+  --noun-title: #ffe3ec;
+  --verb-bg: #172a3d;
+  --verb-fg: #a9cdf0;
+  --verb-title: #dcedff;
+  --adjective-bg: #3a2c14;
+  --adjective-fg: #f2ce8f;
+  --adjective-title: #ffecc8;
+  --phrase-bg: #2e2d2a;
+  --phrase-fg: #d6d3ca;
+  --phrase-title: #f1efe8;
+  --other-bg: #1f2e14;
+  --other-fg: #bcdda0;
+  --other-title: #e0f2cf;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-brand: var(--brand);
+  --color-brand-text: var(--brand-text);
+  --color-brand-soft: var(--brand-soft);
+  --color-success: var(--success);
+  --color-danger: var(--danger);
+  --shadow-card: var(--shadow);
+
+  --font-sans: var(--ff-body), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--ff-display), var(--ff-body), ui-sans-serif, system-ui, sans-serif;
+  /* Транскрипция: в Onest/Manrope нет знаков IPA (ɪ ʊ ə ʃ θ ð ŋ ɒ ɜ) */
+  --font-ipa: var(--ff-ipa), ui-sans-serif, sans-serif;
+}
+
+/* ───────────── antd-mobile: свои цвета через CSS-переменные библиотеки ─────────────
+ * Селекторы специфичнее, чем у antd (:root и html[data-…]), — порядок загрузки CSS не важен */
+html:root {
+  --adm-color-primary: #4a3fa0;
+  --adm-color-text: var(--ink);
+  --adm-color-text-secondary: var(--muted);
+  --adm-color-weak: var(--muted);
+  --adm-color-border: var(--line);
+  --adm-color-background: var(--surface);
+  --adm-color-background-body: var(--bg);
+  --adm-color-box: var(--surface-2);
+  --adm-color-success: var(--success);
+  --adm-color-danger: var(--danger);
+  --adm-font-family: var(--ff-body), ui-sans-serif, system-ui, sans-serif;
+  --adm-radius-m: 12px;
+  --adm-radius-l: 16px;
+}
+
+/* antd-mobile включает тёмную тему по этому атрибуту — его тоже ставит next-themes */
+html.dark[data-prefers-color-scheme='dark'] {
+  --adm-color-primary: #6c60d0;
+  --adm-color-background: var(--surface);
+  --adm-color-background-body: var(--bg);
+  --adm-color-box: var(--surface-2);
+  --adm-color-border: var(--line);
+  --adm-color-text: var(--ink);
+  --adm-color-text-secondary: var(--muted);
+  --adm-color-weak: var(--muted);
+  --adm-color-light: #6b6880;
+  --adm-color-fill-content: var(--surface-2);
+}
+
+/* ───────────── antd-mobile: компактнее стандартных размеров (на телефоне всё было крупным) ─────────────
+ * Префикс html — чтобы перебить стили antd, которые грузятся позже */
+html .adm-list {
+  --font-size: 15px;
+  --padding-left: 16px;
+  --padding-right: 16px;
+}
+html .adm-list-item-content-main {
+  padding: 11px 0;
+}
+html .adm-list-item-description {
+  font-size: 12px;
+}
+html .adm-button.adm-button-large {
+  --border-radius: 12px;
+  font-size: 15px;
+  padding: 10px 20px;
+}
+html .adm-switch {
+  --height: 26px;
+  --width: 44px;
+}
+/* 16px — меньше нельзя: iOS увеличивает страницу при фокусе на поле с мелким шрифтом */
+html .adm-input,
+html .adm-text-area,
+html .adm-passcode-input {
+  --font-size: 16px;
+}
+
+html,
+body {
+  background-color: var(--bg);
+  color: var(--ink);
+  min-height: 100%;
+  overflow-x: hidden;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body::-webkit-scrollbar {
+  display: none;
+}
+
+/* Списки antd на карточках-секциях — прозрачные, фон даёт сама секция */
+.section-list {
+  --background-color: transparent;
+  --border-top: none;
+  --border-bottom: none;
+  --border-inner: solid 1px var(--line);
+  --adm-color-background: transparent;
+}
+
+.backface-hidden {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+/* Фильтры по частям речи на странице набора */
+html .adm-capsule-tabs-tab {
+  font-size: 13px;
+  padding: 6px 12px;
+}
+
+/* ───────────── Оформление: живой фон, «стеклянные» карточки, градиенты ───────────── */
+:root {
+  --glass: rgba(255, 255, 255, 0.72);
+  --glass-strong: rgba(255, 255, 255, 0.82);
+  --glass-border: rgba(255, 255, 255, 0.9);
+  --header-bg: rgba(245, 244, 252, 0.6);
+  --hero: radial-gradient(120% 90% at 100% 0%, rgba(255, 255, 255, 0.22), transparent 45%),
+    linear-gradient(135deg, #6f60e6 0%, #4a3fa0 55%, #8a4cb8 100%);
+  --hero-shadow: 0 12px 32px -8px rgba(74, 63, 160, 0.5);
+  --aurora-1: rgba(123, 111, 212, 0.38);
+  --aurora-2: rgba(244, 143, 177, 0.3);
+  --aurora-3: rgba(100, 181, 246, 0.28);
+}
+.dark {
+  --glass: rgba(32, 29, 54, 0.68);
+  --glass-strong: rgba(32, 29, 54, 0.82);
+  --glass-border: rgba(255, 255, 255, 0.07);
+  --header-bg: rgba(19, 17, 31, 0.55);
+  --hero: radial-gradient(120% 90% at 100% 0%, rgba(255, 255, 255, 0.14), transparent 45%),
+    linear-gradient(135deg, #5b4fc4 0%, #3b3290 55%, #6e3a96 100%);
+  --hero-shadow: 0 12px 32px -8px rgba(0, 0, 0, 0.6);
+  --aurora-1: rgba(91, 79, 196, 0.4);
+  --aurora-2: rgba(176, 72, 140, 0.22);
+  --aurora-3: rgba(40, 120, 170, 0.22);
+}
+
+/* Живой фон: три размытых цветных пятна медленно плавают. Только transform — дёшево даже на слабых телефонах */
+.aurora {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+.aurora span {
+  position: absolute;
+  width: 75vmax;
+  height: 75vmax;
+  border-radius: 50%;
+  will-change: transform;
+}
+.aurora span:nth-child(1) {
+  top: -35vmax;
+  right: -30vmax;
+  background: radial-gradient(circle, var(--aurora-1), transparent 65%);
+  animation: aurora-a 22s ease-in-out infinite alternate;
+}
+.aurora span:nth-child(2) {
+  bottom: -40vmax;
+  left: -35vmax;
+  background: radial-gradient(circle, var(--aurora-2), transparent 65%);
+  animation: aurora-b 26s ease-in-out infinite alternate;
+}
+.aurora span:nth-child(3) {
+  top: 25%;
+  left: 20%;
+  width: 55vmax;
+  height: 55vmax;
+  background: radial-gradient(circle, var(--aurora-3), transparent 65%);
+  animation: aurora-c 30s ease-in-out infinite alternate;
+}
+@keyframes aurora-a {
+  to { transform: translate(-18vmax, 14vmax) scale(1.15); }
+}
+@keyframes aurora-b {
+  to { transform: translate(16vmax, -12vmax) scale(1.1); }
+}
+@keyframes aurora-c {
+  to { transform: translate(-14vmax, -10vmax) scale(0.85); }
+}
+
+/* Полупрозрачная карточка: сквозь неё чуть видно цветной фон */
+.glass {
+  background: var(--glass);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--shadow);
+}
+/* То же с размытием — для шапок и меню, под которыми прокручивается контент */
+.glass-blur {
+  background: var(--glass-strong);
+  border: 1px solid var(--glass-border);
+  -webkit-backdrop-filter: blur(20px) saturate(170%);
+  backdrop-filter: blur(20px) saturate(170%);
+}
+/* Фон и размытие шапки плавно тают книзу — без резкой полосы по нижнему краю */
+.header-blur::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 -24px 0;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(to bottom, var(--header-bg) 55%, transparent);
+  -webkit-backdrop-filter: blur(18px) saturate(170%);
+  backdrop-filter: blur(18px) saturate(170%);
+  -webkit-mask-image: linear-gradient(to bottom, #000 50%, transparent);
+  mask-image: linear-gradient(to bottom, #000 50%, transparent);
+}
+/* Яркий фиолетовый градиент для главных блоков */
+.bg-hero {
+  background: var(--hero);
+  box-shadow: var(--hero-shadow);
+}
+
+/* Основные кнопки antd — тем же градиентом */
+html .adm-button-primary:not(.adm-button-fill-outline):not(.adm-button-fill-none) {
+  --background-color: transparent;
+  --border-color: transparent;
+  background: linear-gradient(135deg, #6f60e6, #4a3fa0);
+  box-shadow: 0 6px 16px -6px rgba(74, 63, 160, 0.6);
+}
+
+/* Свайп на списке наборов — без своего фона, чтобы карточка оставалась прозрачной */
+html .adm-swipe-action {
+  --background: transparent;
+}
+
+/* ───────────── Дизайны карточек: живые эффекты ───────────── */
+.skin-particle {
+  position: absolute;
+  will-change: transform, opacity;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+.skin-snow {
+  top: -12px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 6px rgba(255, 255, 255, 0.8);
+  animation-name: skin-fall;
+}
+.skin-petals {
+  top: -16px;
+  border-radius: 100% 0 100% 0;
+  background: linear-gradient(135deg, #ffd1e0, #f48fb1);
+  animation-name: skin-petal;
+}
+.skin-bubbles {
+  bottom: -20px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  background: radial-gradient(circle at 30% 30%, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0.05) 60%);
+  animation-name: skin-rise;
+  animation-timing-function: ease-in;
+}
+.skin-stars {
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 6px 1px rgba(255, 255, 255, 0.9);
+  animation-name: skin-twinkle;
+  animation-timing-function: ease-in-out;
+  animation-direction: alternate;
+}
+@keyframes skin-fall {
+  to { transform: translate3d(var(--drift), 440px, 0); }
+}
+@keyframes skin-petal {
+  50% { transform: translate3d(calc(var(--drift) * -0.6), 220px, 0) rotate(200deg); }
+  to { transform: translate3d(var(--drift), 440px, 0) rotate(420deg); }
+}
+@keyframes skin-rise {
+  to { transform: translate3d(var(--drift), -440px, 0); opacity: 0; }
+}
+@keyframes skin-twinkle {
+  from { transform: scale(0.4); opacity: 0.15; }
+}
+.skin-wave-slow {
+  animation: skin-wave 9s linear infinite;
+}
+.skin-wave-fast {
+  animation: skin-wave 6s linear infinite reverse;
+}
+@keyframes skin-wave {
+  to { transform: translateX(-50%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aurora span,
+  .skin-stars,
+  .skin-wave-slow,
+  .skin-wave-fast {
+    animation: none;
+  }
+  /* Падающие и всплывающие частицы без движения выглядели бы застывшими у края — прячем */
+  .skin-snow,
+  .skin-petals,
+  .skin-bubbles {
+    display: none;
+  }
+}

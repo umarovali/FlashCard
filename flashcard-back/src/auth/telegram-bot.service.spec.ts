@@ -1,0 +1,117 @@
+import { ConfigService } from '@nestjs/config'
+import { TelegramBotService } from './telegram-bot.service'
+import { OtpStore, OTP_TTL_MS } from './otp.store'
+import type { PrismaService } from '../prisma/prisma.service'
+
+const PHONE = '+996700123456'
+const CHAT = 111
+const USER_ID = 111
+
+/** Бот без настоящего Telegram: подменяем API и базу */
+function setup() {
+  const contacts = new Map<string, string>()
+  const prisma = {
+    telegramContact: {
+      findUnique: jest.fn(({ where }: { where: { phone: string } }) => {
+        const chatId = contacts.get(where.phone)
+        return Promise.resolve(chatId ? { phone: where.phone, chatId } : null)
+      }),
+      upsert: jest.fn(({ create }: { create: { phone: string; chatId: string } }) => {
+        contacts.set(create.phone, create.chatId)
+        return Promise.resolve(create)
+      }),
+      delete: jest.fn(),
+    },
+  }
+  const otp = new OtpStore()
+  const service = new TelegramBotService(
+    { get: () => undefined } as unknown as ConfigService,
+    prisma as unknown as PrismaService,
+    otp,
+  )
+  const sendMessage = jest.fn().mockResolvedValue({})
+  // Как после bot.init(): известен username, API подменён
+  Object.assign(service, {
+    bot: { botInfo: { username: 'flashcard_test_bot' }, api: { sendMessage } },
+  })
+
+  const issueCode = (code = '4821') =>
+    otp.set(PHONE, {
+      code,
+      purpose: 'register',
+      expiresAt: Date.now() + OTP_TTL_MS,
+      sentAt: Date.now(),
+      attempts: 0,
+    })
+  return { service, sendMessage, contacts, issueCode }
+}
+
+const startParam = (link: string) => new URL(link).searchParams.get('start')!
+
+describe('TelegramBotService', () => {
+  it('first time: link → share own contact → code arrives, number remembered', async () => {
+    const { service, contacts, issueCode } = setup()
+    issueCode()
+    const delivery = await service.deliver(PHONE, '4821', 'ru')
+    expect(delivery.channel).toBe('telegram-link')
+    const link = (delivery as { link: string }).link
+    expect(link).toMatch(/^https:\/\/t\.me\/flashcard_test_bot\?start=/)
+
+    const start = service.handleStart({ match: startParam(link), chat: { id: CHAT } })
+    expect(start.keyboard).toBe('contact')
+
+    const reply = await service.handleContact(String(CHAT), USER_ID, {
+      phone_number: '996700123456',
+      user_id: USER_ID,
+    })
+    expect(reply.text).toContain('4821')
+    expect(contacts.get(PHONE)).toBe(String(CHAT))
+  })
+
+  it('next time the code goes straight to the chat', async () => {
+    const { service, sendMessage, contacts } = setup()
+    contacts.set(PHONE, String(CHAT))
+    const delivery = await service.deliver(PHONE, '7777', 'kg')
+    expect(delivery).toEqual({ channel: 'telegram' })
+    expect(sendMessage).toHaveBeenCalledWith(
+      String(CHAT),
+      expect.stringContaining('7777'),
+      expect.anything(),
+    )
+  })
+
+  it("someone else's forwarded contact is rejected", async () => {
+    const { service, contacts, issueCode } = setup()
+    issueCode()
+    const { link } = (await service.deliver(PHONE, '4821', 'ru')) as { link: string }
+    service.handleStart({ match: startParam(link), chat: { id: CHAT } })
+
+    const reply = await service.handleContact(String(CHAT), USER_ID, {
+      phone_number: '996700123456',
+      user_id: 999,
+    })
+    expect(reply.text).not.toContain('4821')
+    expect(contacts.size).toBe(0)
+  })
+
+  it('Telegram number different from the one in the app — no code', async () => {
+    const { service, contacts, issueCode } = setup()
+    issueCode()
+    const { link } = (await service.deliver(PHONE, '4821', 'ru')) as { link: string }
+    service.handleStart({ match: startParam(link), chat: { id: CHAT } })
+
+    const reply = await service.handleContact(String(CHAT), USER_ID, {
+      phone_number: '+996555000000',
+      user_id: USER_ID,
+    })
+    expect(reply.text).not.toContain('4821')
+    expect(reply.text).toContain('+996555000000')
+    expect(contacts.size).toBe(0)
+  })
+
+  it('unknown or expired start link is refused', () => {
+    const { service } = setup()
+    const reply = service.handleStart({ match: 'no-such-link', chat: { id: CHAT } })
+    expect(reply.keyboard).toBeUndefined()
+  })
+})
