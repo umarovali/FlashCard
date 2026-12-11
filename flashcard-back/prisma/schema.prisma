@@ -157,6 +157,8 @@ model InviteCode {
   maxUses   Int      @default(1)
   usedCount Int      @default(0)
   createdAt DateTime @default(now())
+  /// Пост в Telegram-канале, где опубликован код: бот зачёркивает его при регистрации
+  channelMessageId Int?
 
   users User[]
 }

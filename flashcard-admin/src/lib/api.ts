@@ -58,8 +58,8 @@ export const api = {
   users: (search?: string) => data<UserRow[]>(http.get('/admin/users', { params: { search } })),
   user: (id: string) => data<UserDetail>(http.get(`/admin/users/${id}`)),
   invites: () => data<Invite[]>(http.get('/admin/invites')),
-  createInvites: (body: { count: number; note?: string; maxUses?: number }) =>
-    data<{ codes: string[] }>(http.post('/admin/invites', body)),
+  createInvites: (body: { count: number; note?: string; maxUses?: number; publish?: boolean }) =>
+    data<{ codes: string[]; published?: boolean; publishError?: string }>(http.post('/admin/invites', body)),
 }
 
 /** Текст ошибки для экрана входа */

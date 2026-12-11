@@ -13,6 +13,7 @@ import { JwtGuard } from '../auth/guards/jwt.guard'
 import { CurrentUser, type AuthUser } from '../common/current-user.decorator'
 import { UsersService } from '../users/users.service'
 import { InvitesService } from '../invites/invites.service'
+import { ChannelService } from '../invites/channel.service'
 import { AdminGuard } from './admin.guard'
 import { AnalyticsService } from './analytics.service'
 import { CreateInvitesDto, RangeDto, UsersQueryDto } from './admin.dto'
@@ -27,6 +28,7 @@ export class AdminController {
     private analytics: AnalyticsService,
     private users: UsersService,
     private invites: InvitesService,
+    private channel: ChannelService,
   ) {}
 
   /** Проверка доступа при входе в панель */
@@ -89,6 +91,15 @@ export class AdminController {
 
   @Post('invites')
   async createInvites(@Body() dto: CreateInvitesDto) {
-    return { codes: await this.invites.create(dto.count, dto.note, dto.maxUses) }
+    const codes = await this.invites.create(dto.count, dto.note, dto.maxUses)
+    if (!dto.publish) return { codes }
+    // Коды уже созданы: если Telegram не ответил, вернём их и причину — админ опубликует вручную
+    if (!this.channel.enabled) return { codes, published: false, publishError: 'TELEGRAM_CHANNEL не настроен на сервере' }
+    try {
+      await this.channel.publish(codes)
+      return { codes, published: true }
+    } catch (error) {
+      return { codes, published: false, publishError: (error as Error).message }
+    }
   }
 }

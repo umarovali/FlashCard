@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { App, Button, Card, Form, Input, InputNumber, Modal, Table, Tag, Typography } from 'antd'
+import { App, Button, Card, Checkbox, Form, Input, InputNumber, Modal, Table, Tag, Typography } from 'antd'
 import { CopyOutlined, PlusOutlined } from '@ant-design/icons'
 import dayjs from 'dayjs'
 import { api } from '@/lib/api'
@@ -18,6 +18,7 @@ interface Values {
   count: number
   note?: string
   maxUses: number
+  publish: boolean
 }
 
 export default function InvitesPage() {
@@ -28,8 +29,10 @@ export default function InvitesPage() {
 
   const create = useMutation({
     mutationFn: (v: Values) => api.createInvites({ ...v, note: v.note?.trim() || undefined }),
-    onSuccess: ({ codes }) => {
+    onSuccess: ({ codes, published, publishError }) => {
       setCreated(codes)
+      if (published) void message.success('Коды опубликованы в Telegram-канале — бот сам зачеркнёт занятые')
+      else if (publishError) void message.warning(`Коды созданы, но в канал не ушли: ${publishError}`, 8)
       void client.invalidateQueries({ queryKey: ['invites'] })
     },
     onError: () => void message.error('Не удалось создать коды'),
@@ -53,7 +56,7 @@ export default function InvitesPage() {
       <Card title="Создать коды">
         <Form<Values>
           layout="inline"
-          initialValues={{ count: 1, maxUses: 1 }}
+          initialValues={{ count: 1, maxUses: 1, publish: false }}
           onFinish={(v) => create.mutate(v)}
           className="gap-y-3"
         >
@@ -65,6 +68,9 @@ export default function InvitesPage() {
           </Form.Item>
           <Form.Item name="note" label="Для кого">
             <Input placeholder="например, Айбек, группа 7Б" maxLength={100} className="!w-64" />
+          </Form.Item>
+          <Form.Item name="publish" valuePropName="checked" tooltip="Бот опубликует коды постом в канале и будет зачёркивать занятые при регистрации">
+            <Checkbox>Опубликовать в Telegram-канал</Checkbox>
           </Form.Item>
           <Button type="primary" htmlType="submit" icon={<PlusOutlined />} loading={create.isPending}>
             Создать

@@ -1,4 +1,4 @@
-import { IsInt, IsOptional, IsString, Matches, Max, MaxLength, Min } from 'class-validator'
+import { IsBoolean, IsInt, IsOptional, IsString, Matches, Max, MaxLength, Min } from 'class-validator'
 import { Transform } from 'class-transformer'
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/
@@ -39,4 +39,9 @@ export class CreateInvitesDto {
   @Min(1)
   @Max(1000)
   maxUses?: number
+
+  /** Опубликовать коды постом в Telegram-канале (TELEGRAM_CHANNEL) */
+  @IsOptional()
+  @IsBoolean()
+  publish?: boolean
 }

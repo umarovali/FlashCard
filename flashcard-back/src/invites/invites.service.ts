@@ -2,6 +2,7 @@ import { ForbiddenException, Injectable } from '@nestjs/common'
 import { ConfigService } from '@nestjs/config'
 import { randomInt } from 'node:crypto'
 import { PrismaService } from '../prisma/prisma.service'
+import { ChannelService } from './channel.service'
 
 /** Без похожих символов (0/O, 1/I/L), чтобы код легко продиктовать и набрать */
 const ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
@@ -17,6 +18,7 @@ export class InvitesService {
   constructor(
     private prisma: PrismaService,
     private config: ConfigService,
+    private channel: ChannelService,
   ) {}
 
   get required() {
@@ -51,6 +53,8 @@ export class InvitesService {
     if (updated === 0) {
       throw new ForbiddenException({ code: 'INVITE_USED', message: 'Invite code is already used' })
     }
+    // Зачеркнуть код в посте канала — не ждём, регистрация от Telegram не зависит
+    void this.channel.refresh(normalized)
     return normalized
   }
 
@@ -60,6 +64,7 @@ export class InvitesService {
       where: { code, usedCount: { gt: 0 } },
       data: { usedCount: { decrement: 1 } },
     })
+    void this.channel.refresh(code)
   }
 
   /** Новые коды вида FC-7K2M */
