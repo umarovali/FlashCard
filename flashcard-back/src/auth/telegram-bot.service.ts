@@ -1,7 +1,7 @@
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common'
 import { ConfigService } from '@nestjs/config'
 import { randomBytes } from 'crypto'
-import { Bot, InputFile, InputMediaBuilder, Keyboard, type Context } from 'grammy'
+import { Bot, GrammyError, InputFile, InputMediaBuilder, Keyboard, type Context } from 'grammy'
 import { PrismaService } from '../prisma/prisma.service'
 import { OtpStore, OTP_TTL_MS } from './otp.store'
 import { botText, type BotLang } from './telegram-bot.texts'
@@ -50,7 +50,9 @@ export class TelegramBotService implements OnModuleInit, OnModuleDestroy {
     const token = this.config.get<string>('TELEGRAM_BOT_TOKEN')
     if (!token) return
 
-    const bot = new Bot(token)
+    // TELEGRAM_API_ROOT — прокси к api.telegram.org, если сервер не может достучаться до Telegram напрямую
+    const apiRoot = this.config.get<string>('TELEGRAM_API_ROOT') || undefined
+    const bot = new Bot(token, { client: { apiRoot, timeoutSeconds: 60 } })
     bot.command('start', (ctx) => this.send(ctx, this.handleStart(ctx)))
     bot.on('message:contact', async (ctx) => {
       const { contact } = ctx.message
@@ -69,15 +71,29 @@ export class TelegramBotService implements OnModuleInit, OnModuleDestroy {
     })
     bot.catch((err) => this.logger.error(`Bot handler error: ${err.message}`))
 
-    try {
-      await bot.init()
-    } catch (error) {
-      this.logger.error(`TELEGRAM_BOT_TOKEN is invalid: ${(error as Error).message}`)
-      return
+    // Не ждём Telegram: если он недоступен, сервер всё равно должен запуститься.
+    // Пока бот не подключён, send-otp отвечает «доставка не настроена» (503).
+    void this.connect(bot)
+  }
+
+  private async connect(bot: Bot) {
+    while (!this.stopped) {
+      try {
+        await bot.init()
+        break
+      } catch (error) {
+        if (error instanceof GrammyError && error.error_code === 401) {
+          this.logger.error('TELEGRAM_BOT_TOKEN is invalid')
+          return
+        }
+        this.logger.warn(`Telegram is unreachable: ${(error as Error).message}. Retrying in 30s`)
+        await new Promise((r) => setTimeout(r, 30_000))
+      }
     }
+    if (this.stopped) return
     this.bot = bot
     this.logger.log(`Telegram bot @${bot.botInfo.username} is running`)
-    void this.poll(bot)
+    await this.poll(bot)
   }
 
   async onModuleDestroy() {
