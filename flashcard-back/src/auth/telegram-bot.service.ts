@@ -223,7 +223,9 @@ export class TelegramBotService implements OnModuleInit, OnModuleDestroy {
   private async poll(bot: Bot) {
     while (!this.stopped) {
       try {
-        await bot.start({ drop_pending_updates: true })
+        // Через прокси (Vercel) держим запрос getUpdates короче, чтобы прокси его не обрывал
+        const timeout = this.config.get<string>('TELEGRAM_API_ROOT') ? 10 : 30
+        await bot.start({ drop_pending_updates: true, timeout })
         return
       } catch (error) {
         if (this.stopped) return
