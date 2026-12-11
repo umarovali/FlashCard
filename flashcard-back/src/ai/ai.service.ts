@@ -108,7 +108,14 @@ const PRICE_PER_MTOK: Record<string, { input: number; output: number }> = {
 @Injectable()
 export class AiService {
   private readonly logger = new Logger(AiService.name)
-  private readonly client = new Anthropic()
+  // Сервер в РФ: Claude API оттуда недоступен, запросы идут через Vercel
+  // (ANTHROPIC_BASE_URL=https://<сайт>/claude — SDK читает его сам). Vercel пропускает
+  // только запросы с секретным заголовком CLAUDE_PROXY_SECRET — чужим прокси не воспользоваться.
+  private readonly client = new Anthropic({
+    defaultHeaders: process.env.CLAUDE_PROXY_SECRET
+      ? { 'x-proxy-secret': process.env.CLAUDE_PROXY_SECRET }
+      : undefined,
+  })
   private readonly model: string
 
   constructor(
