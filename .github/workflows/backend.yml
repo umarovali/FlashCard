@@ -1,0 +1,43 @@
+# Сборка бэкенда на GitHub: серверу (1.5 ГБ RAM) не хватает памяти на npm ci и компиляцию.
+# Готовый архив (dist + production node_modules) кладётся в релиз backend-latest,
+# сервер его только скачивает: bash /var/www/flashcard-api/current/deploy/update.sh
+name: Backend build
+
+on:
+  push:
+    branches: [main]
+    paths: ['flashcard-back/**', '.github/workflows/backend.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    # Та же Ubuntu, что на сервере: бинарники sharp и Prisma подойдут без пересборки
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: flashcard-back
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: flashcard-back/package-lock.json
+      - run: npm ci
+      - run: npx prisma generate
+      - run: npm run build
+      - run: npm prune --omit=dev
+      # prune мог убрать сгенерированный клиент — генерируем ещё раз (prisma — production-зависимость)
+      - run: npx prisma generate
+      - run: tar -czf ../backend.tgz dist node_modules prisma prisma.config.ts package.json deploy
+      - name: Publish release backend-latest
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view backend-latest >/dev/null 2>&1 || \
+            gh release create backend-latest --title "Backend build" --notes "Собирается автоматически из main" --latest=false
+          gh release upload backend-latest backend.tgz --clobber
