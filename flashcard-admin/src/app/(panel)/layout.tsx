@@ -10,6 +10,7 @@ import {
   DashboardOutlined,
   DollarOutlined,
   KeyOutlined,
+  PlaySquareOutlined,
   LogoutOutlined,
   MenuOutlined,
   MobileOutlined,
@@ -30,6 +31,7 @@ const NAV = [
   { key: '/ai', icon: <DollarOutlined />, label: 'Расходы на ИИ', range: true },
   { key: '/users', icon: <TeamOutlined />, label: 'Ученики', range: false },
   { key: '/invites', icon: <KeyOutlined />, label: 'Коды приглашений', range: false },
+  { key: '/stories', icon: <PlaySquareOutlined />, label: 'Истории', range: false },
 ]
 
 export default function PanelLayout({ children }: { children: React.ReactNode }) {

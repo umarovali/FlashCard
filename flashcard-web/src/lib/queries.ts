@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, type QuizCardsParams } from './api'
 import { useAuth } from '@/store/auth'
-import type { Card, Lang, QuizResult, SetDetail, User } from './types'
+import type { Card, Lang, QuizResult, SetDetail, Story, StoryEvent, User } from './types'
 import { isNetworkError } from './errors'
 
 export const keys = {
@@ -112,6 +112,24 @@ export const useWordDetails = (cardId: string | undefined, lang: Lang) =>
     // Сервер сам повторяет запрос к ИИ; здесь — только если не дошли до сервера
     retry: (count, error) => count < 1 && isNetworkError(error),
   })
+
+/** Истории на главной: при возвращении на главную обновляем не чаще раза в минуту */
+export const useStories = () =>
+  useQuery({ queryKey: ['stories'], queryFn: api.stories, enabled: useAuthed(), staleTime: 60_000 })
+
+/**
+ * Открыл / досмотрел / нажал кнопку. Плитка сразу становится «просмотренной», а порядок ряда
+ * меняем только при следующей загрузке — чтобы плитки не прыгали под пальцем.
+ */
+export function useStoryEvent() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, event }: { id: string; event: StoryEvent }) => api.storyEvent(id, event),
+    onMutate: ({ id, event }) => {
+      if (event === 'open') qc.setQueryData<Story[]>(['stories'], (list) => list?.map((s) => (s.id === id ? { ...s, seen: true } : s)))
+    },
+  })
+}
 
 /* ───────── Изменения ───────── */
 

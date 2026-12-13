@@ -24,6 +24,7 @@ model User {
   scans       Scan[]
   aiUsage     AiUsage[]
   events      Event[]
+  storyViews  StoryView[]
 
   /// По какому коду приглашения зарегистрировался (закрытый тест)
   inviteCode String?
@@ -151,12 +152,12 @@ model TtsAudio {
 
 /// Код приглашения: пока идёт закрытый тест, зарегистрироваться можно только по коду
 model InviteCode {
-  code      String   @id
+  code             String   @id
   /// Для кого код — заметка админа
-  note      String?
-  maxUses   Int      @default(1)
-  usedCount Int      @default(0)
-  createdAt DateTime @default(now())
+  note             String?
+  maxUses          Int      @default(1)
+  usedCount        Int      @default(0)
+  createdAt        DateTime @default(now())
   /// Пост в Telegram-канале, где опубликован код: бот зачёркивает его при регистрации
   channelMessageId Int?
 
@@ -165,18 +166,18 @@ model InviteCode {
 
 /// Попытка скана страницы: по удачным считаем лимиты, по всем — аналитику
 model Scan {
-  id         String   @id @default(uuid())
+  id          String   @id @default(uuid())
   /// ok | failed
-  status     String
+  status      String
   /// Код ошибки, если не получилось (NO_WORDS, TOO_MANY_WORDS…)
-  errorCode  String?
+  errorCode   String?
   /// Техническая причина сбоя для админки: «connection: Connection error.», «529: Overloaded»
   errorDetail String?
   /// Сколько раз обращались к ИИ (сервер сам повторяет при сбоях связи); 0 — до ИИ не дошло
-  attempts   Int      @default(1)
-  cardsCount Int      @default(0)
-  durationMs Int
-  createdAt  DateTime @default(now())
+  attempts    Int      @default(1)
+  cardsCount  Int      @default(0)
+  durationMs  Int
+  createdAt   DateTime @default(now())
 
   userId String
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -230,4 +231,45 @@ model Event {
   @@index([name, createdAt])
   @@index([userId, createdAt])
   @@index([createdAt])
+}
+
+/// Истории на главной (плитки-квадраты, как в банковских приложениях): несколько слайдов и необязательная кнопка
+model Story {
+  id         String    @id @default(uuid())
+  title      String
+  /// Картинка плитки (URL в хранилище; сами файлы в Vercel Blob, у нас только ссылки)
+  cover      String
+  /// Слайды по порядку: [{ type: image | video | text, url?, text?, bg?, duration? }] — правила в stories.dto.ts
+  slides     Json
+  buttonText String?
+  /// https://… или путь внутри приложения (/scan, /learn)
+  buttonUrl  String?
+  /// Показывать с / по; пусто — без ограничения
+  startsAt   DateTime?
+  endsAt     DateTime?
+  /// Порядок в ряду: меньше — левее
+  position   Int       @default(0)
+  /// false — черновик, ученики не видят
+  published  Boolean   @default(false)
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  views StoryView[]
+}
+
+/// Ученик открыл историю: одна строка на ученика и историю. Отсюда «просмотрено» и статистика
+model StoryView {
+  storyId     String
+  userId      String
+  openedAt    DateTime  @default(now())
+  /// Досмотрел до конца последнего слайда
+  completedAt DateTime?
+  /// Нажал кнопку
+  clickedAt   DateTime?
+
+  story Story @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([storyId, userId])
+  @@index([userId])
 }

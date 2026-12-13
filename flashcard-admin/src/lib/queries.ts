@@ -41,3 +41,4 @@ export const useUsers = (search: string) =>
   useQuery({ queryKey: ['users', search], queryFn: () => api.users(search || undefined) })
 export const useUser = (id: string) => useQuery({ queryKey: ['user', id], queryFn: () => api.user(id) })
 export const useInvites = () => useQuery({ queryKey: ['invites'], queryFn: api.invites })
+export const useStories = () => useQuery({ queryKey: ['stories'], queryFn: api.stories })

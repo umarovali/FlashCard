@@ -25,6 +25,8 @@ import type {
   QuizPool,
   ScanQuota,
   WordDetails,
+  Story,
+  StoryEvent,
 } from './types'
 
 /** Какие слова взять в тест: наборы и/или юниты, сколько, или конкретные карточки */
@@ -123,6 +125,9 @@ export const api = {
   // Новую статью пишет ИИ: до ~10 с, при сбоях связи сервер повторяет
   wordDetails: (cardId: string, lang: Lang) =>
     data<WordDetails>(http.get(`/words/${cardId}`, { params: { lang }, timeout: 60_000 })),
+
+  stories: () => data<Story[]>(http.get('/stories')),
+  storyEvent: (id: string, event: StoryEvent) => data<{ ok: true }>(http.post(`/stories/${id}/view`, { event })),
 
   topics: () => data<TopicSummary[]>(http.get('/topics')),
   topic: (id: string) => data<TopicDetail>(http.get(`/topics/${id}`)),

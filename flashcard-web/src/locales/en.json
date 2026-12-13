@@ -522,6 +522,10 @@
     "title": "What's new",
     "ok": "Got it",
     "showAll": "What's new in FlashCard",
+    "stories": {
+      "title": "Stories",
+      "text": "Stories have appeared on the home page: FlashCard news, tips and hints"
+    },
     "english": {
       "title": "App in English",
       "text": "You can now choose English as the app language. Word translations stay in your language"
@@ -583,5 +587,10 @@
       "comparative": "Comparative",
       "superlative": "Superlative"
     }
+  },
+  "stories": {
+    "title": "Stories",
+    "soundOn": "Turn sound on",
+    "soundOff": "Turn sound off"
   }
 }

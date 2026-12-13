@@ -188,3 +188,21 @@ export interface ScanQuota {
   totalLimit: number
   remainingToday: number | null
 }
+
+/** История на главной: несколько слайдов и необязательная кнопка */
+export type StorySlide =
+  | { type: 'image' | 'video'; url: string; duration?: number }
+  | { type: 'text'; text: string; bg: string; duration?: number }
+
+export interface Story {
+  id: string
+  title: string
+  cover: string
+  slides: StorySlide[]
+  buttonText: string | null
+  /** https://… или путь внутри приложения (/scan) */
+  buttonUrl: string | null
+  seen: boolean
+}
+
+export type StoryEvent = 'open' | 'complete' | 'click'

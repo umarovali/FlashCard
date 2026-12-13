@@ -170,3 +170,37 @@ export interface Invite {
   createdAt: string
   users: { id: string; firstName: string; lastName: string; createdAt: string }[]
 }
+
+/** Слайд истории — как в stories.dto.ts на бэкенде */
+export type StorySlide =
+  | { type: 'image' | 'video'; url: string; duration?: number }
+  | { type: 'text'; text: string; bg: string; duration?: number }
+
+/** Что отправляем при создании и изменении истории */
+export interface StoryInput {
+  title: string
+  cover: string
+  slides: StorySlide[]
+  buttonText: string | null
+  buttonUrl: string | null
+  startsAt: string | null
+  endsAt: string | null
+  published: boolean
+}
+
+export interface AdminStory extends StoryInput {
+  id: string
+  position: number
+  createdAt: string
+  updatedAt: string
+  /** Учеников открыли / досмотрели / нажали кнопку (без админов) */
+  views: number
+  completions: number
+  clicks: number
+}
+
+export interface StoriesAdmin {
+  /** Всего учеников — для доли «открыли» */
+  students: number
+  stories: AdminStory[]
+}

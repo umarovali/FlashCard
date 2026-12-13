@@ -522,6 +522,10 @@
     "title": "Nima yangi",
     "ok": "Tushunarli",
     "showAll": "FlashCard'da nima yangi",
+    "stories": {
+      "title": "Hikoyalar",
+      "text": "Bosh sahifada hikoyalar paydo bo'ldi: FlashCard yangiliklari, maslahatlar va ko'rsatmalar"
+    },
     "english": {
       "title": "Ingliz tilidagi interfeys",
       "text": "Profilda ilova tili sifatida English ni tanlash mumkin. So'zlar tarjimasi o'z tilingizda qoladi"
@@ -583,5 +587,10 @@
       "comparative": "Qiyosiy daraja",
       "superlative": "Orttirma daraja"
     }
+  },
+  "stories": {
+    "title": "Hikoyalar",
+    "soundOn": "Ovozni yoqish",
+    "soundOff": "Ovozni o'chirish"
   }
 }

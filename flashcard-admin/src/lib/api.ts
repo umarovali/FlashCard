@@ -9,6 +9,9 @@ import type {
   Learning,
   Overview,
   Retention,
+  StoriesAdmin,
+  StoryInput,
+  AdminStory,
   UserDetail,
   UserRow,
 } from './types'
@@ -60,6 +63,11 @@ export const api = {
   invites: () => data<Invite[]>(http.get('/admin/invites')),
   createInvites: (body: { count: number; note?: string; maxUses?: number; publish?: boolean }) =>
     data<{ codes: string[]; published?: boolean; publishError?: string }>(http.post('/admin/invites', body)),
+  stories: () => data<StoriesAdmin>(http.get('/admin/stories')),
+  createStory: (body: StoryInput) => data<AdminStory>(http.post('/admin/stories', body)),
+  updateStory: (id: string, body: StoryInput) => data<AdminStory>(http.put(`/admin/stories/${id}`, body)),
+  deleteStory: (id: string) => data<{ ok: true }>(http.delete(`/admin/stories/${id}`)),
+  reorderStories: (ids: string[]) => data<{ ok: true }>(http.put('/admin/stories/order', { ids })),
 }
 
 /** Текст ошибки для экрана входа */
