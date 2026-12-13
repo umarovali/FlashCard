@@ -7,7 +7,7 @@ import { useRouter } from 'next/navigation'
 import { motion } from 'motion/react'
 import { useTranslation } from 'react-i18next'
 import { SpinLoading } from 'antd-mobile'
-import { FiVolume2, FiVolumeX, FiX } from 'react-icons/fi'
+import { FiVolume2, FiVolumeX, FiWifi, FiX } from 'react-icons/fi'
 import { useStoryEvent } from '@/lib/queries'
 import type { Story, StorySlide } from '@/lib/types'
 
@@ -267,6 +267,8 @@ function SlideView({
   onNeedMute: () => void
 }) {
   const [loaded, setLoaded] = useState(slide.type === 'text')
+  // Видео остановилось и ждёт данные (плохой интернет) — показываем загрузку поверх кадра
+  const [buffering, setBuffering] = useState(false)
   const video = useRef<HTMLVideoElement>(null)
   const elapsed = useRef(0)
   const done = useRef(onDone)
@@ -341,16 +343,35 @@ function SlideView({
           muted={muted}
           preload="auto"
           onLoadedData={() => setLoaded(true)}
+          onWaiting={() => setBuffering(true)}
+          onPlaying={() => setBuffering(false)}
           onEnded={() => done.current()}
           onError={() => done.current()}
           className="h-full w-full object-contain"
         />
       )}
-      {!loaded && (
-        <div className="absolute inset-0 flex items-center justify-center">
-          <SpinLoading color="white" style={{ '--size': '36px' } as React.CSSProperties} />
-        </div>
-      )}
+      {(!loaded || buffering) && !paused && <LoadingBadge />}
+    </div>
+  )
+}
+
+/** Загрузка слайда: тёмная подложка (видно и на светлом видео), через 4 с — подсказка про медленный интернет */
+function LoadingBadge() {
+  const { t } = useTranslation()
+  const [slow, setSlow] = useState(false)
+  useEffect(() => {
+    const id = setTimeout(() => setSlow(true), 4000)
+    return () => clearTimeout(id)
+  }, [])
+  return (
+    <div className="pointer-events-none absolute inset-0 flex items-center justify-center px-8" role="status" aria-live="polite">
+      <div className="flex flex-col items-center gap-3 rounded-3xl bg-black/55 px-6 py-5 text-center text-white backdrop-blur-md">
+        <SpinLoading color="white" style={{ '--size': '34px' } as React.CSSProperties} />
+        <span className="flex items-center gap-1.5 text-sm font-semibold">
+          {slow && <FiWifi size={16} className="shrink-0 animate-pulse" />}
+          {slow ? t('stories.slow') : t('stories.loading')}
+        </span>
+      </div>
     </div>
   )
 }

@@ -591,6 +591,8 @@
   "stories": {
     "title": "Hikoyalar",
     "soundOn": "Ovozni yoqish",
-    "soundOff": "Ovozni o'chirish"
+    "soundOff": "Ovozni o'chirish",
+    "loading": "Yuklanmoqda…",
+    "slow": "Internet sekin — biroz kuting"
   }
 }

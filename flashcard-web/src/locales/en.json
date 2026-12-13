@@ -591,6 +591,8 @@
   "stories": {
     "title": "Stories",
     "soundOn": "Turn sound on",
-    "soundOff": "Turn sound off"
+    "soundOff": "Turn sound off",
+    "loading": "Loading…",
+    "slow": "Slow connection — almost there"
   }
 }

@@ -22,7 +22,7 @@ export default function StoriesRow() {
 
   return (
     <section aria-label={t('stories.title')} className="mb-4">
-      <div className="flex snap-x gap-2.5 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <div className="flex snap-x scroll-px-4 gap-2.5 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {data.map((story, index) => (
           <button
             key={story.id}
