@@ -1,7 +1,10 @@
 'use client'
 
+import Link from 'next/link'
+import { Card, Table, Tag, Tooltip } from 'antd'
 import { useLearning } from '@/lib/queries'
-import { fmtDec, fmtNum, fmtPct } from '@/lib/format'
+import { fmtDec, fmtLocalTime, fmtNum, fmtPct } from '@/lib/format'
+import type { ScanFailure } from '@/lib/types'
 import { EDIT_FIELDS, QUIZ_MODES, SCAN_ERRORS, SPEAK_SOURCES } from '@/lib/labels'
 import { ChartCard } from '@/components/ChartCard'
 import { CategoryBars } from '@/components/charts/Charts'
@@ -107,6 +110,64 @@ export default function LearningPage() {
           ]}
         />
       </div>
+
+      <Card
+        title="Последние ошибки сканера"
+        extra={<span className="text-[13px] text-[var(--ink-2)]">за период, до 100 последних · время по Бишкеку</span>}
+        styles={{ body: { padding: 0 } }}
+      >
+        <Table<ScanFailure>
+          rowKey="id"
+          size="small"
+          dataSource={scan.recentFailures}
+          pagination={{ pageSize: 10, hideOnSinglePage: true }}
+          locale={{ emptyText: 'Ошибок не было 🎉' }}
+          scroll={{ x: 760 }}
+          columns={[
+            { title: 'Когда', dataIndex: 'at', width: 130, render: (at: string) => fmtLocalTime(at) },
+            {
+              title: 'Ученик',
+              dataIndex: 'name',
+              render: (name: string, r) => <Link href={`/users/${r.userId}`}>{name || 'Без имени'}</Link>,
+            },
+            {
+              title: 'Причина',
+              dataIndex: 'code',
+              render: (code: string, r) => (
+                <div>
+                  <div>{SCAN_ERRORS[code] ?? code}</div>
+                  {r.detail && (
+                    <Tooltip title={r.detail}>
+                      <div className="max-w-[280px] truncate text-[12px] text-[var(--ink-2)]">{r.detail}</div>
+                    </Tooltip>
+                  )}
+                </div>
+              ),
+            },
+            {
+              title: 'Попыток',
+              dataIndex: 'attempts',
+              align: 'right',
+              width: 90,
+              render: (n: number) => (n === 0 ? <Tooltip title="До ИИ не дошло (например, плохое фото)">—</Tooltip> : n),
+            },
+            {
+              title: 'Ждал',
+              dataIndex: 'durationMs',
+              align: 'right',
+              width: 80,
+              render: (ms: number) => `${fmtDec(ms / 1000, 0)} с`,
+            },
+            {
+              title: 'Потом получилось',
+              dataIndex: 'recovered',
+              width: 150,
+              render: (ok: boolean) =>
+                ok ? <Tag color="green">Да, в течение часа</Tag> : <Tag>Нет</Tag>,
+            },
+          ]}
+        />
+      </Card>
     </div>
   )
 }

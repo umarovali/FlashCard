@@ -1,4 +1,5 @@
 import { ConfigService } from '@nestjs/config'
+import { GrammyError, HttpError } from 'grammy'
 import { TelegramBotService } from './telegram-bot.service'
 import { OtpStore, OTP_TTL_MS } from './otp.store'
 import type { PrismaService } from '../prisma/prisma.service'
@@ -20,7 +21,10 @@ function setup() {
         contacts.set(create.phone, create.chatId)
         return Promise.resolve(create)
       }),
-      delete: jest.fn(),
+      delete: jest.fn(({ where }: { where: { phone: string } }) => {
+        contacts.delete(where.phone)
+        return Promise.resolve({})
+      }),
     },
   }
   const otp = new OtpStore()
@@ -78,6 +82,56 @@ describe('TelegramBotService', () => {
       expect.stringContaining('7777'),
       expect.anything(),
     )
+  })
+
+  it('a short network blip is retried and the code still arrives', async () => {
+    jest.useFakeTimers()
+    try {
+      const { service, sendMessage, contacts } = setup()
+      contacts.set(PHONE, String(CHAT))
+      sendMessage.mockRejectedValueOnce(new HttpError('Network request failed', new Error('reset')))
+      const delivery = service.deliver(PHONE, '7777', 'ru')
+      await jest.advanceTimersByTimeAsync(1_000)
+      await expect(delivery).resolves.toEqual({ channel: 'telegram' })
+      expect(sendMessage).toHaveBeenCalledTimes(2)
+    } finally {
+      jest.useRealTimers()
+    }
+  })
+
+  it('Telegram unreachable: clear error, the confirmed number is kept', async () => {
+    jest.useFakeTimers()
+    try {
+      const { service, sendMessage, contacts } = setup()
+      contacts.set(PHONE, String(CHAT))
+      sendMessage.mockRejectedValue(new HttpError('Network request failed', new Error('reset')))
+      const delivery = service.deliver(PHONE, '7777', 'ru')
+      const assertion = expect(delivery).rejects.toMatchObject({
+        response: { code: 'TELEGRAM_UNAVAILABLE' },
+      })
+      await jest.advanceTimersByTimeAsync(10_000)
+      await assertion
+      expect(sendMessage).toHaveBeenCalledTimes(4)
+      expect(contacts.get(PHONE)).toBe(String(CHAT))
+    } finally {
+      jest.useRealTimers()
+    }
+  })
+
+  it('student blocked the bot: number is forgotten, a fresh link is given', async () => {
+    const { service, sendMessage, contacts } = setup()
+    contacts.set(PHONE, String(CHAT))
+    const blocked = new GrammyError(
+      'Forbidden',
+      { ok: false, error_code: 403, description: 'Forbidden: bot was blocked by the user' },
+      'sendMessage',
+      {},
+    )
+    sendMessage.mockRejectedValue(blocked)
+    const delivery = await service.deliver(PHONE, '7777', 'ru')
+    expect(delivery.channel).toBe('telegram-link')
+    expect(sendMessage).toHaveBeenCalledTimes(1)
+    expect(contacts.has(PHONE)).toBe(false)
   })
 
   it("someone else's forwarded contact is rejected", async () => {

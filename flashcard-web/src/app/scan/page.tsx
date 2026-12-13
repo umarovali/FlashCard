@@ -28,6 +28,9 @@ const schema = z
 
 /** Метка снимка: повторное нажатие «Сканировать» с тем же снимком сервер не превратит во второй набор.
  *  crypto.randomUUID есть только на HTTPS, а по IP в локальной сети — нет */
+/** Обычно скан идёт 15–40 с. Дольше — значит, сервер повторяет запрос к ИИ из-за сбоя связи */
+const SLOW_SCAN_MS = 20_000
+
 const newRequestId = () => globalThis.crypto?.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`
 
 type FormIn = z.input<typeof schema>
@@ -56,6 +59,16 @@ export default function ScanPage() {
   // Сжатие идёт до запроса — всё это время кнопка тоже должна быть заблокирована
   const [compressing, setCompressing] = useState(false)
   const busy = compressing || scan.isPending
+  // Скан затянулся — говорим, что всё в порядке и мы пробуем ещё раз, чтобы страницу не закрыли
+  const [slow, setSlow] = useState(false)
+  useEffect(() => {
+    if (!scan.isPending) return
+    const id = setTimeout(() => setSlow(true), SLOW_SCAN_MS)
+    return () => {
+      clearTimeout(id)
+      setSlow(false)
+    }
+  }, [scan.isPending])
   const preview = useMemo(() => (file ? URL.createObjectURL(file) : undefined), [file])
 
   const { control, handleSubmit, formState } = useForm<FormIn, unknown, FormOut>({
@@ -247,7 +260,7 @@ export default function ScanPage() {
         <div className="flex h-full flex-col items-center justify-center px-10 text-center">
           <SpinLoading color="white" style={{ '--size': '48px' } as React.CSSProperties} />
           <p className="mt-6 font-display text-lg font-semibold text-white">{t('scan.processing')}</p>
-          <p className="mt-2 text-sm text-white/70">{t('scan.processingHint')}</p>
+          <p className="mt-2 text-sm text-white/70">{t(slow ? 'scan.slowHint' : 'scan.processingHint')}</p>
         </div>
       </Mask>
 

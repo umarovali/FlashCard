@@ -117,6 +117,9 @@ export default function ProfilePage() {
           <FiLogOut size={17} />
           {t('profile.logout')}
         </button>
+        <p className="mb-4 text-center text-xs text-muted">
+          FlashCard · {t('profile.version', { version: process.env.NEXT_PUBLIC_APP_VERSION })}
+        </p>
       </div>
 
       <EditProfilePopup user={user} visible={editing} onClose={() => setEditing(false)} />

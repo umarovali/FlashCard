@@ -1,4 +1,9 @@
 import type { NextConfig } from 'next'
+import { readFileSync } from 'fs'
+import path from 'path'
+
+// Версия из package.json — показываем внизу профиля, чтобы по жалобе ученика понять, что у него открыто
+const { version } = JSON.parse(readFileSync(path.join(process.cwd(), 'package.json'), 'utf8')) as { version: string }
 
 // Фронт ходит на /api/* своего же домена, Next проксирует на NestJS.
 // Так нет проблем с CORS и сайт работает с телефона по IP компьютера.
@@ -14,6 +19,7 @@ const TELEGRAM_BOT_ID = process.env.TELEGRAM_BOT_ID ?? '9084874090'
 const CLAUDE_PROXY_SECRET = process.env.CLAUDE_PROXY_SECRET
 
 const nextConfig: NextConfig = {
+  env: { NEXT_PUBLIC_APP_VERSION: version },
   // В dev Next блокирует запросы с других устройств; разрешаем телефон в локальной сети
   allowedDevOrigins: ['192.168.*.*', '10.*.*.*', '172.*.*.*'],
   // Значок «N» в углу перекрывал нижнее меню на телефоне

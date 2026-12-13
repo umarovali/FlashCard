@@ -6,11 +6,12 @@ import {
 } from '@nestjs/common'
 import sharp from 'sharp'
 import { PrismaService } from '../prisma/prisma.service'
-import { AiService } from '../ai/ai.service'
+import { AiService, type ScanAttempt } from '../ai/ai.service'
 import { TopicsService } from '../topics/topics.service'
 import { toCardDto, withTopics } from '../common/card-shape'
 import { ScanDto } from './scan.dto'
 import { ScanLimitsService } from './scan-limits.service'
+import { ScanAlertsService } from './scan-alerts.service'
 
 /** Сколько помним снимок после ответа: повтор в это время вернёт тот же набор */
 const REQUEST_TTL_MS = 10 * 60_000
@@ -27,6 +28,7 @@ export class ScanService {
     private ai: AiService,
     private topics: TopicsService,
     private limits: ScanLimitsService,
+    private alerts: ScanAlertsService,
   ) {}
 
   /**
@@ -57,13 +59,21 @@ export class ScanService {
   private async recorded(userId: string, file: Express.Multer.File, dto: ScanDto) {
     await this.limits.assert(userId)
     const startedAt = Date.now()
-    const save = (data: { status: 'ok' | 'failed'; errorCode?: string; cardsCount?: number }) =>
+    const attempt: ScanAttempt = { count: 0 }
+    const save = (data: {
+      status: 'ok' | 'failed'
+      errorCode?: string
+      errorDetail?: string
+      cardsCount?: number
+    }) =>
       this.prisma.scan
-        .create({ data: { userId, durationMs: Date.now() - startedAt, ...data } })
+        .create({
+          data: { userId, durationMs: Date.now() - startedAt, attempts: attempt.count, ...data },
+        })
         .catch(() => undefined) // запись для статистики не должна ломать сам скан
 
     try {
-      const set = await this.createSet(userId, file, dto)
+      const set = await this.createSet(userId, file, dto, attempt)
       await save({ status: 'ok', cardsCount: set.cards.length })
       return set
     } catch (error) {
@@ -72,12 +82,20 @@ export class ScanService {
         typeof response === 'object' && response && 'code' in response
           ? String(response.code)
           : 'UNKNOWN'
-      await save({ status: 'failed', errorCode: code })
+      const detail =
+        attempt.detail ?? (code === 'UNKNOWN' ? (error as Error).message?.slice(0, 300) : undefined)
+      await save({ status: 'failed', errorCode: code, errorDetail: detail })
+      void this.alerts.scanFailed(code)
       throw error
     }
   }
 
-  private async createSet(userId: string, file: Express.Multer.File, dto: ScanDto) {
+  private async createSet(
+    userId: string,
+    file: Express.Multer.File,
+    dto: ScanDto,
+    attempt: ScanAttempt,
+  ) {
     if (dto.rangeFrom && dto.rangeTo && dto.rangeFrom > dto.rangeTo) {
       throw new BadRequestException({
         code: 'RANGE_INVALID',
@@ -90,6 +108,7 @@ export class ScanService {
       image,
       { from: dto.rangeFrom, to: dto.rangeTo },
       userId,
+      attempt,
     )
 
     // Модель уже просили взять только диапазон, но фильтруем ещё раз — детерминированно

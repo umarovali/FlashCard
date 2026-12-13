@@ -6,6 +6,11 @@ export function errorCode(error: unknown): string | undefined {
   return axios.isAxiosError(error) ? (error.response?.data as { code?: string } | undefined)?.code : undefined
 }
 
+/** Сервер не ответил совсем (а не вернул ошибку): нет интернета, VPN, таймаут */
+export function isNetworkError(error: unknown): boolean {
+  return axios.isAxiosError(error) && !error.response
+}
+
 /** Сервер присылает { code } — переводим его; иначе общий текст по статусу */
 export function errorMessage(error: unknown, t: TFunction): string {
   if (!axios.isAxiosError(error)) return t('errors.unknown')

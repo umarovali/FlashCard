@@ -137,7 +137,7 @@ export function useScanQuota() {
 
 /** Настройки экрана входа: нужен ли код приглашения */
 export function useAuthOptions() {
-  return useQuery({ queryKey: keys.authOptions, queryFn: api.authOptions, staleTime: Infinity })
+  return useQuery({ queryKey: keys.authOptions, queryFn: api.authOptions, staleTime: Infinity, retry: 1 })
 }
 
 export function useRenameSet() {

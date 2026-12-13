@@ -49,6 +49,7 @@ export const SCAN_ERRORS: Record<string, string> = {
   TOO_MANY_WORDS: 'Слишком много слов',
   BAD_IMAGE: 'Плохое фото',
   REFUSED: 'ИИ отказался',
+  AI_UNREACHABLE: 'Нет связи с ИИ',
   AI_UNAVAILABLE: 'ИИ недоступен',
   AI_BUSY: 'ИИ перегружен',
   RANGE_INVALID: 'Неверный диапазон',

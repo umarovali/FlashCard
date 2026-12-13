@@ -1,10 +1,25 @@
-import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common'
+import {
+  Injectable,
+  Logger,
+  OnModuleDestroy,
+  OnModuleInit,
+  ServiceUnavailableException,
+} from '@nestjs/common'
 import { ConfigService } from '@nestjs/config'
 import { randomBytes } from 'crypto'
-import { Bot, GrammyError, InputFile, InputMediaBuilder, Keyboard, type Context } from 'grammy'
+import {
+  Bot,
+  GrammyError,
+  HttpError,
+  InputFile,
+  InputMediaBuilder,
+  Keyboard,
+  type Context,
+} from 'grammy'
 import { PrismaService } from '../prisma/prisma.service'
 import { OtpStore, OTP_TTL_MS } from './otp.store'
 import { botText, type BotLang } from './telegram-bot.texts'
+import { withRetry } from '../common/retry'
 
 /** Ссылка t.me/бот?start=… действует столько же, сколько код */
 const LINK_TTL_MS = OTP_TTL_MS
@@ -112,13 +127,21 @@ export class TelegramBotService implements OnModuleInit, OnModuleDestroy {
     const contact = await this.prisma.telegramContact.findUnique({ where: { phone } })
     if (contact) {
       try {
-        await bot.api.sendMessage(contact.chatId, botText(lang).code(code), {
-          parse_mode: 'HTML',
-        })
+        await this.retry(() =>
+          bot.api.sendMessage(contact.chatId, botText(lang).code(code), { parse_mode: 'HTML' }),
+        )
         return { channel: 'telegram' }
       } catch (error) {
-        // Например, ученик заблокировал бота — пусть подтвердит номер заново
-        this.logger.warn(`Cannot message ${phone}: ${(error as Error).message}`)
+        // Связь с Telegram пропала — номер подтверждён, просто сейчас не доставить
+        if (isTransientTelegramError(error)) {
+          this.logger.error(`Telegram unreachable, code for ${phone} not sent: ${describe(error)}`)
+          throw new ServiceUnavailableException({
+            code: 'TELEGRAM_UNAVAILABLE',
+            message: 'Telegram is temporarily unreachable, try again in a few minutes',
+          })
+        }
+        // Telegram ответил отказом (ученик заблокировал бота) — пусть подтвердит номер заново
+        this.logger.warn(`Cannot message ${phone}: ${describe(error)}`)
         await this.prisma.telegramContact.delete({ where: { phone } }).catch(() => undefined)
       }
     }
@@ -133,6 +156,13 @@ export class TelegramBotService implements OnModuleInit, OnModuleDestroy {
    * Сообщение с фото в чат (например, администратору). Подпись к альбому — максимум 1024 символа,
    * поэтому длинный текст уходит отдельным сообщением перед фото.
    */
+  /** Короткое сообщение в чат администратора (например, о сбоях сканера) */
+  async notify(chatId: string, html: string) {
+    const bot = this.bot
+    if (!bot) throw new Error('Telegram bot is not configured')
+    await this.retry(() => bot.api.sendMessage(chatId, html, { parse_mode: 'HTML' }))
+  }
+
   async sendReport(chatId: string, html: string, photos: Buffer[]) {
     const bot = this.bot
     if (!bot) throw new Error('Telegram bot is not configured')
@@ -215,7 +245,19 @@ export class TelegramBotService implements OnModuleInit, OnModuleDestroy {
         : reply.keyboard === 'remove'
           ? { remove_keyboard: true as const }
           : undefined
-    await ctx.reply(reply.text, { parse_mode: 'HTML', reply_markup })
+    await this.retry(() => ctx.reply(reply.text, { parse_mode: 'HTML', reply_markup }))
+  }
+
+  /** Связь с Telegram идёт через прокси и иногда моргает: пробуем ещё 3 раза за ~10 секунд */
+  private retry<T>(fn: () => Promise<T>) {
+    return withRetry(fn, {
+      delays: TELEGRAM_RETRY_DELAYS_MS,
+      retryable: isTransientTelegramError,
+      onRetry: (error, n, delay) =>
+        this.logger.warn(
+          `Telegram attempt ${n} failed (${describe(error)}), retrying in ${delay}ms`,
+        ),
+    })
   }
 
   /** Long polling: работает без публичного адреса. При рестарте в watch-режиме старый процесс
@@ -240,6 +282,16 @@ export class TelegramBotService implements OnModuleInit, OnModuleDestroy {
     for (const [key, link] of this.links) if (now > link.expiresAt) this.links.delete(key)
   }
 }
+
+const TELEGRAM_RETRY_DELAYS_MS = [1_000, 3_000, 6_000]
+
+/** Нет связи (HttpError) или Telegram перегружен/сбоит — стоит повторить; отказ (403, 400) — нет */
+export function isTransientTelegramError(error: unknown) {
+  if (error instanceof HttpError) return true
+  return error instanceof GrammyError && (error.error_code === 429 || error.error_code >= 500)
+}
+
+const describe = (error: unknown) => (error instanceof Error ? error.message : String(error))
 
 /** Язык Telegram-клиента → язык бота (ky — кыргызский) */
 function langOf(code?: string): BotLang {

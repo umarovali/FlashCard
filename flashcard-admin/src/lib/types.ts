@@ -47,6 +47,8 @@ export interface Overview {
   current: Totals
   previous: Totals
   scanBudget: { used: number; limit: number }
+  /** Неудачных сканов сегодня (по Бишкеку), вместе с админами */
+  scanFailedToday: number
   series: DayPoint[]
 }
 
@@ -68,6 +70,22 @@ export interface Features {
   screens: { screen: string; views: number; users: number }[]
 }
 
+/** Одна неудачная попытка скана */
+export interface ScanFailure {
+  id: string
+  at: string
+  code: string
+  /** Техническая причина: «connection: Connection error.», «529: Overloaded» */
+  detail: string | null
+  /** Сколько раз сервер обращался к ИИ; 0 — до ИИ не дошло (например, плохое фото) */
+  attempts: number
+  durationMs: number
+  userId: string
+  name: string
+  /** Получился ли у ученика скан в течение часа после ошибки */
+  recovered: boolean
+}
+
 export interface Learning {
   range: Range
   quizzes: { mode: string; count: number; avgScore: number; avgWords: number }[]
@@ -79,6 +97,7 @@ export interface Learning {
     avgCards: number
     cardsScanned: number
     failures: { code: string; count: number }[]
+    recentFailures: ScanFailure[]
   }
   edits: { cards: number; fields: { field: string; count: number }[] }
   speak: { source: string; count: number }[]

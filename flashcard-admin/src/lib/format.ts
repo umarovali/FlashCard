@@ -18,6 +18,15 @@ export function fmtUsd(n: number) {
 export const fmtDay = (day: string) => dayjs(day).format('D MMM')
 export const fmtDate = (at: string | null | undefined) =>
   at ? dayjs(at).format('D MMM YYYY, HH:mm') : '—'
+/** Дата и время по Бишкеку — как у учеников, независимо от часового пояса компьютера */
+export const fmtLocalTime = (at: string) =>
+  new Date(at).toLocaleString('ru-RU', {
+    timeZone: 'Asia/Bishkek',
+    day: 'numeric',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+  })
 export const fmtAgo = (at: string | null | undefined) => {
   if (!at) return 'ни разу'
   const days = dayjs().startOf('day').diff(dayjs(at).startOf('day'), 'day')

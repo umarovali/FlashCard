@@ -1,6 +1,7 @@
 'use client'
 
 import { Card, Progress } from 'antd'
+import Link from 'next/link'
 import { useOverview } from '@/lib/queries'
 import { fmtDay, fmtNum, fmtPct, fmtUsd } from '@/lib/format'
 import { StatTile, Tiles } from '@/components/StatTile'
@@ -46,7 +47,16 @@ export default function OverviewPage() {
       <Tiles>
         <StatTile title="Активные за период" value={data.active} previous={data.activePrev} />
         <StatTile title="Новые ученики" value={c.newUsers} previous={p.newUsers} />
-        <StatTile title="Успешные сканы" value={c.scans} previous={p.scans} />
+        <StatTile
+          title="Успешные сканы"
+          value={c.scans}
+          previous={p.scans}
+          sub={
+            <Link href="/learning" style={{ color: data.scanFailedToday ? 'var(--critical)' : 'var(--ink-2)' }}>
+              Ошибок сегодня: {fmtNum(data.scanFailedToday)} →
+            </Link>
+          }
+        />
         <StatTile title="Карточек создано" value={c.cards} previous={p.cards} />
         <StatTile title="Повторений карточек" value={c.reviews} previous={p.reviews} />
         <StatTile title="Тестов и диктантов" value={c.quizzes} previous={p.quizzes} />

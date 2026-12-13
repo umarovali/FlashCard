@@ -73,7 +73,8 @@ const data = <T>(p: Promise<{ data: T }>) => p.then((r) => r.data)
 export const api = {
   // lang — на этом языке бот напишет сообщение с кодом
   /** Нужен ли код приглашения для регистрации (закрытый тест) */
-  authOptions: () => data<{ inviteRequired: boolean }>(http.get('/auth/options')),
+  // Это же проверка связи на странице входа: долго не ждём, чтобы быстро подсказать про VPN
+  authOptions: () => data<{ inviteRequired: boolean }>(http.get('/auth/options', { timeout: 10_000 })),
   sendOtp: (phone: string, purpose: OtpPurpose, lang: string, inviteCode?: string) =>
     data<OtpDelivery>(http.post('/auth/send-otp', { phone, purpose, lang, inviteCode })),
   verifyOtp: (phone: string, code: string, purpose: OtpPurpose) =>

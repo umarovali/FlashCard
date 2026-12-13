@@ -6,10 +6,16 @@ import { AppModule } from './app.module'
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule)
-  // Запросы приходят через прокси на этом же компьютере (Next, nginx): IP клиента берём
-  // из X-Forwarded-For, иначе лимиты запросов считались бы общими на всех пользователей.
-  // Заголовку доверяем только от локального прокси — снаружи его не подделать.
-  app.set('trust proxy', 'loopback')
+  // Запросы приходят через прокси: nginx на этом же сервере, а перед ним — прокси хостинга
+  // (у Jino HTTPS принимает их сервер). IP ученика берём из X-Forwarded-For, иначе лимиты
+  // запросов считались бы общими на всех — все выглядели бы адресом прокси.
+  // Доверяем заголовку только от известных прокси: локального и из TRUST_PROXY (IP или подсети
+  // через запятую, например 81.177.136.0/24), — с других адресов его не подделать.
+  const trustedProxies = (process.env.TRUST_PROXY ?? '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean)
+  app.set('trust proxy', ['loopback', ...trustedProxies])
   // Чтобы при остановке сервера Telegram-бот корректно отключался (onModuleDestroy)
   app.enableShutdownHooks()
   const isProd = process.env.NODE_ENV === 'production'

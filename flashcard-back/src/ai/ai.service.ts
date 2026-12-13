@@ -12,6 +12,7 @@ import { z } from 'zod'
 import { PARTS_OF_SPEECH } from '../common/constants'
 import { TOPIC_KEYS, TOPICS_PROMPT, type TopicKey } from '../common/topics'
 import { PrismaService } from '../prisma/prisma.service'
+import { withRetry } from '../common/retry'
 
 const ScannedCardSchema = z.object({
   number: z
@@ -86,9 +87,15 @@ For every English vocabulary entry visible in the photo, return one card:
 - transcription: IPA in slashes, e.g. /ˈbjuːtɪfəl/. Use the printed one if present, otherwise give the standard British pronunciation.
 - partOfSpeech: "noun", "verb", "adjective", "phrase" (multi-word expressions, phrasal verbs, idioms) or "other" (adverbs, prepositions, pronouns, conjunctions, numerals, interjections).
 - unit: the unit or lesson number if the page shows one (e.g. "3"), otherwise null.
-- translation.ru: a short natural Russian translation, 1–3 variants separated by commas. If the page prints a translation, follow that meaning.
+- translation.ru: a short natural Russian translation, 1–3 variants separated by commas.
 - translation.kg: the same meaning in Kyrgyz (Cyrillic script).
-- translation.uz: the same meaning in Uzbek (Latin script).
+- translation.uz: the same meaning in Uzbek, always in the Latin alphabet (o', g', sh, ch, ng; a plain apostrophe, e.g. "qo'lga olmoq", "ma'no").
+
+Printed translations win. Dictionary pages and teachers' word lists often print a translation next to each word — in Russian, Kyrgyz or Uzbek, sometimes in two of them. The teacher checks students against that printed translation, so:
+- copy every printed translation into its language field exactly as printed: keep the printed variants and their order, fix only obvious OCR mistakes, do not replace them with synonyms you like better;
+- Uzbek printed in Cyrillic (e.g. "қўлга олмоқ"): transliterate it to the Uzbek Latin alphabet ("qo'lga olmoq") — keep the same words, only change the script;
+- translate the languages that are not printed from the printed meaning, not from the English word alone. Example: "capture" printed as "брать в плен" → Kyrgyz and Uzbek must also mean "take prisoner", not "screen capture";
+- if the page prints no translation for an entry, translate the English word yourself.
 - topic: the one topic from the list below that the word is most about. Use "general" when no topic clearly fits — do not force abstract words into a topic.
 
 Topics:
@@ -126,48 +133,75 @@ export class AiService {
     this.model = config.get('CLAUDE_MODEL') ?? 'claude-haiku-5-5'
   }
 
+  /**
+   * Карточки с фото страницы. Связь с Claude идёт через прокси и иногда пропадает на десятки секунд,
+   * поэтому временные сбои повторяем сами, пока ученик видит «ИИ читает страницу…».
+   * attempt (если передан) — сколько попыток ушло и почему не получилось: для статистики сканов.
+   */
   async extractCards(
     image: Buffer,
     range: { from?: number; to?: number } = {},
     userId?: string,
+    attempt: ScanAttempt = { count: 0 },
   ): Promise<ScanResult> {
     const rangeHint =
       range?.from || range?.to
         ? `Only include entries numbered from ${range.from ?? 1} to ${range.to ?? 'the end'} (inclusive).`
         : 'Include all entries on the page.'
 
-    const response = await this.client.beta.messages
-      .parse({
-        model: this.model,
-        max_tokens: 16000,
-        // Запасная модель при отказе есть только у Opus/Sonnet; Haiku на fallbacks отвечает 400
-        ...(this.model.startsWith('claude-haiku')
-          ? {}
-          : { betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' as const }),
-        output_config: {
-          // low: на тесте качество то же, что medium, но быстрее (17 с против 22 с)
-          effort: 'low',
-          format: betaZodOutputFormat(ScanResultSchema),
-        },
-        system: SYSTEM_PROMPT,
-        messages: [
+    const deadline = Date.now() + SCAN_BUDGET_MS
+    const response = await withRetry(
+      (n) => {
+        attempt.count = n
+        return this.client.beta.messages.parse(
           {
-            role: 'user',
-            content: [
+            model: this.model,
+            max_tokens: 16000,
+            // Запасная модель при отказе есть только у Opus/Sonnet; Haiku на fallbacks отвечает 400
+            ...(this.model.startsWith('claude-haiku')
+              ? {}
+              : { betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' as const }),
+            output_config: {
+              // low: на тесте качество то же, что medium, но быстрее (17 с против 22 с)
+              effort: 'low',
+              format: betaZodOutputFormat(ScanResultSchema),
+            },
+            system: SYSTEM_PROMPT,
+            messages: [
               {
-                type: 'image',
-                source: {
-                  type: 'base64',
-                  media_type: 'image/jpeg',
-                  data: image.toString('base64'),
-                },
+                role: 'user',
+                content: [
+                  {
+                    type: 'image',
+                    source: {
+                      type: 'base64',
+                      media_type: 'image/jpeg',
+                      data: image.toString('base64'),
+                    },
+                  },
+                  { type: 'text', text: `Make flashcards from this page. ${rangeHint}` },
+                ],
               },
-              { type: 'text', text: `Make flashcards from this page. ${rangeHint}` },
             ],
           },
-        ],
-      })
-      .catch((error: unknown) => this.toHttpError(error))
+          // Повторяем сами (паузы длиннее, чем у SDK); попытка не дольше оставшегося времени
+          { maxRetries: 0, timeout: Math.max(5_000, deadline - Date.now()) },
+        )
+      },
+      {
+        delays: SCAN_RETRY_DELAYS_MS,
+        retryable: isTransientAiError,
+        deadline,
+        minAttemptMs: MIN_SCAN_ATTEMPT_MS,
+        onRetry: (error, n, delay) =>
+          this.logger.warn(
+            `Scan attempt ${n} failed (${describeAiError(error)}), retrying in ${delay / 1000}s`,
+          ),
+      },
+    ).catch((error: unknown) => {
+      attempt.detail = describeAiError(error)
+      return this.toHttpError(error)
+    })
 
     this.logCost('scan', userId, response.model, response.usage)
 
@@ -281,7 +315,16 @@ export class AiService {
         message: 'AI service is not configured',
       })
     }
-    if (error instanceof Anthropic.RateLimitError) {
+    // Не достучались до Claude (прокси, связь сервера) — это не перегрузка и не ошибка в фото
+    if (error instanceof Anthropic.APIConnectionError) {
+      this.logger.error(`Anthropic unreachable: ${describeAiError(error)}`)
+      throw new ServiceUnavailableException({
+        code: 'AI_UNREACHABLE',
+        message: 'Cannot reach AI service, try again in a few minutes',
+      })
+    }
+    if (error instanceof Anthropic.RateLimitError || isOverloaded(error)) {
+      this.logger.warn(`Anthropic busy: ${describeAiError(error)}`)
       throw new ServiceUnavailableException({
         code: 'AI_BUSY',
         message: 'AI service is busy, try again in a minute',
@@ -293,4 +336,35 @@ export class AiService {
     }
     throw error
   }
+}
+
+/** Как долго ждём скан целиком: браузер и nginx ждут 120 с, нужен запас на ответ */
+const SCAN_BUDGET_MS = 100_000
+/** Паузы между повторами скана: сбои связи через прокси длятся от секунд до минуты */
+const SCAN_RETRY_DELAYS_MS = [2_000, 5_000, 10_000, 20_000]
+/** Скан идёт 15–40 с: если до конца бюджета меньше — повтор не успеет, сразу отвечаем ошибкой */
+const MIN_SCAN_ATTEMPT_MS = 20_000
+
+/** Попытки одного скана: сколько раз обращались к Claude и чем кончилась последняя неудача */
+export interface ScanAttempt {
+  count: number
+  detail?: string
+}
+
+/** Claude перегружен (529) — то же, что «занят», просто другой код */
+const isOverloaded = (error: unknown) => error instanceof Anthropic.APIError && error.status === 529
+
+/** Временный сбой: нет связи, таймаут, лимит запросов, ошибка на стороне Claude — стоит повторить */
+export function isTransientAiError(error: unknown) {
+  if (error instanceof Anthropic.APIConnectionError) return true // в т.ч. таймаут
+  if (!(error instanceof Anthropic.APIError)) return false
+  return error.status === 429 || (error.status !== undefined && error.status >= 500)
+}
+
+/** Коротко для журнала и админки: «connection: Connection error.», «529: Overloaded» */
+export function describeAiError(error: unknown) {
+  if (error instanceof Anthropic.APIConnectionTimeoutError) return 'timeout'
+  if (error instanceof Anthropic.APIConnectionError) return `connection: ${error.message}`
+  if (error instanceof Anthropic.APIError) return `${error.status}: ${error.message}`.slice(0, 300)
+  return (error instanceof Error ? error.message : String(error)).slice(0, 300)
 }

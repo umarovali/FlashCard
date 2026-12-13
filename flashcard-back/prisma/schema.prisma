@@ -170,6 +170,10 @@ model Scan {
   status     String
   /// Код ошибки, если не получилось (NO_WORDS, TOO_MANY_WORDS…)
   errorCode  String?
+  /// Техническая причина сбоя для админки: «connection: Connection error.», «529: Overloaded»
+  errorDetail String?
+  /// Сколько раз обращались к ИИ (сервер сам повторяет при сбоях связи); 0 — до ИИ не дошло
+  attempts   Int      @default(1)
   cardsCount Int      @default(0)
   durationMs Int
   createdAt  DateTime @default(now())

@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common'
 import { ConfigService } from '@nestjs/config'
 import { Prisma } from '@prisma/client'
 import { PrismaService } from '../prisma/prisma.service'
-import { APP_TIMEZONE } from '../common/constants'
+import { APP_TIMEZONE, startOfToday } from '../common/constants'
 import { ScanLimitsService } from '../scan/scan-limits.service'
 import { adminPhones } from './admin.guard'
 import type { RangeDto } from './admin.dto'
@@ -171,8 +171,13 @@ export class AnalyticsService {
 
     const { global } = this.limits.limits
     const globalUsed = await this.prisma.scan.count({ where: { status: 'ok' } })
+    // Сегодняшние неудачные сканы (вместе с админами): если их много — что-то со связью с ИИ
+    const scanFailedToday = await this.prisma.scan.count({
+      where: { status: 'failed', createdAt: { gte: startOfToday() } },
+    })
     return {
       range: r,
+      scanFailedToday,
       usersTotal: num(kpi.usersTotal),
       dau: num(kpi.dau),
       wau: num(kpi.wau),
@@ -406,6 +411,18 @@ export class AnalyticsService {
       FROM "Scan" s JOIN real_users u ON u.id = s."userId"
       WHERE s.status = 'failed' AND ${inRange('s."createdAt"')} GROUP BY 1 ORDER BY 2 DESC`
 
+    // Каждая неудача отдельно — чтобы разбираться со сбоями. Здесь и админы: их ошибки тоже настоящие.
+    // recovered — получился ли у ученика скан в течение часа после ошибки
+    const recentFailures = await this.prisma.$queryRaw<Row[]>`
+      SELECT s.id, s."createdAt", s."errorCode", s."errorDetail", s.attempts, s."durationMs",
+        u.id AS "userId", u."firstName", u."lastName",
+        EXISTS (SELECT 1 FROM "Scan" ok WHERE ok."userId" = s."userId" AND ok.status = 'ok'
+          AND ok."createdAt" > s."createdAt" AND ok."createdAt" < s."createdAt" + interval '1 hour'
+        ) AS recovered
+      FROM "Scan" s JOIN "User" u ON u.id = s."userId"
+      WHERE s.status = 'failed' AND ${inRange('s."createdAt"')}
+      ORDER BY s."createdAt" DESC LIMIT 100`
+
     // Правки после скана: что именно ученики исправляют за ИИ
     const edits = await this.prisma.$queryRaw<Row[]>`${this.base()}
       SELECT f.field, count(*) AS count FROM "Event" e
@@ -446,6 +463,17 @@ export class AnalyticsService {
         avgCards: num(scan.avgCards),
         cardsScanned: num(scan.cardsScanned),
         failures: failures.map((f) => ({ code: str(f.code, 'UNKNOWN'), count: num(f.count) })),
+        recentFailures: recentFailures.map((f) => ({
+          id: str(f.id),
+          at: (f.createdAt as Date).toISOString(),
+          code: str(f.errorCode, 'UNKNOWN'),
+          detail: f.errorDetail === null ? null : str(f.errorDetail),
+          attempts: num(f.attempts),
+          durationMs: num(f.durationMs),
+          userId: str(f.userId),
+          name: `${str(f.firstName, '')} ${str(f.lastName, '')}`.trim(),
+          recovered: Boolean(f.recovered),
+        })),
       },
       edits: {
         cards: num(editedCards.n),

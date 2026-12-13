@@ -14,6 +14,7 @@ import { FormAlert } from '@/components/auth/fields'
 import VerifyPhone from '@/components/auth/VerifyPhone'
 import { DetailsForm, NewPasswordForm, SignInForm } from '@/components/auth/forms'
 import { useAuthOptions } from '@/lib/queries'
+import { isNetworkError } from '@/lib/errors'
 
 /**
  * Вход — номер и пароль. Регистрация и «Забыли пароль?» — сначала код из Telegram,
@@ -34,7 +35,9 @@ function LoginPage() {
   const { t } = useTranslation()
   // Ссылка-приглашение вида /login?invite=FC-7K2M: сразу открываем регистрацию с кодом
   const invited = useSearchParams().get('invite')?.toUpperCase() ?? ''
-  const { data: options } = useAuthOptions()
+  const { data: options, error: optionsError, refetch: recheck, isFetching: rechecking } = useAuthOptions()
+  // Сервер не отвечает ещё до ввода данных — чаще всего мешает VPN: подсказываем сразу
+  const offline = isNetworkError(optionsError)
   const router = useRouter()
   const setAuth = useAuth((s) => s.setAuth)
   const { lang, changeLanguage } = useLanguage()
@@ -86,6 +89,20 @@ function LoginPage() {
         <h1 className="mt-4 font-display text-xl font-bold text-ink">{t('auth.title')}</h1>
         <p className="mt-1.5 max-w-xs text-sm text-muted">{t('auth.subtitle')}</p>
       </div>
+
+      {offline && (
+        <div className="mt-5 flex flex-col items-center gap-2">
+          <FormAlert message={t('auth.noConnection')} className="w-full" />
+          <button
+            type="button"
+            onClick={() => recheck()}
+            disabled={rechecking}
+            className="text-sm font-medium text-brand-text disabled:text-muted"
+          >
+            {rechecking ? t('common.loading') : t('common.retry')}
+          </button>
+        </div>
+      )}
 
       <div className="glass-blur mt-6 rounded-3xl p-5 shadow-card">
         {mode === 'reset' ? (

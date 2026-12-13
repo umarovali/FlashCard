@@ -19,8 +19,8 @@
   },
   "errors": {
     "unknown": "Nimadir xato ketdi. Qayta urinib ko'ring",
-    "network": "Server bilan aloqa yo'q. Internetni tekshiring",
-    "timeout": "Server uzoq javob bermayapti. Qayta urinib ko'ring",
+    "network": "Server bilan aloqa yo'q. Internetni tekshiring. VPN yoqilgan bo'lsa — o'chirib, qaytadan urinib ko'ring",
+    "timeout": "Server uzoq vaqt javob bermayapti. Internetni tekshiring yoki VPNni o'chirib, qaytadan urinib ko'ring",
     "server": "Server xatosi. Keyinroq urinib ko'ring",
     "tooMany": "So'rovlar juda ko'p. Bir daqiqa kuting",
     "OTP_WAIT": "Yangi kodni bir daqiqadan keyin so'rash mumkin",
@@ -47,7 +47,9 @@
     "INVITE_USED": "Bu kod allaqachon ishlatilgan. Tashkilotchidan yangisini so'rang",
     "SCAN_LIMIT_DAILY": "Bugungi skanerlashlar tugadi — ertaga yangilari bo'ladi",
     "SCAN_LIMIT_TOTAL": "Sinov davri uchun barcha skanerlashlardan foydalandingiz",
-    "SCAN_LIMIT_GLOBAL": "Sinov davridagi skanerlashlar tugadi. Kartochkalar va takrorlash odatdagidek ishlaydi"
+    "SCAN_LIMIT_GLOBAL": "Sinov davridagi skanerlashlar tugadi. Kartochkalar va takrorlash odatdagidek ishlaydi",
+    "AI_UNREACHABLE": "Sun'iy intellekt bilan bog'lanib bo'lmadi. Bir-ikki daqiqadan so'ng qaytadan urinib ko'ring",
+    "TELEGRAM_UNAVAILABLE": "Telegram hozir ishlamayapti — kod yuborilmadi. Bir-ikki daqiqadan so'ng qaytadan urinib ko'ring"
   },
   "nav": {
     "home": "Bosh sahifa",
@@ -110,7 +112,8 @@
     "inviteCode": "Taklif kodi",
     "invitePlaceholder": "FC-XXXX",
     "inviteHint": "Ilova hozircha yopiq sinovda — kodni tashkilotchi beradi",
-    "inviteRequired": "Taklif kodini kiriting"
+    "inviteRequired": "Taklif kodini kiriting",
+    "noConnection": "Server bilan aloqa yo'q. VPN yoqilgan bo'lsa — o'chirib, «Qayta urinish» tugmasini bosing"
   },
   "home": {
     "greeting": "Salom, {{name}}!",
@@ -180,7 +183,8 @@
     "tip3": "Bitta rasmda 20–40 ta so'z bo'lgani yaxshi",
     "editPhoto": "Tahrirlash",
     "quotaToday": "Bugun qoldi: {{count}}",
-    "quotaTotal": "Jami: {{limit}} tadan {{used}}"
+    "quotaTotal": "Jami: {{limit}} tadan {{used}}",
+    "slowHint": "Aloqa sekin, qayta urinyapmiz — sahifani yopmang"
   },
   "learn": {
     "title": "O'rganish",
@@ -248,7 +252,8 @@
     "accentGB": "britan inglizchasi",
     "accentUS": "amerika inglizchasi",
     "viewPhoto": "Rasmni ko'rish",
-    "report": "Xato haqida xabar berish"
+    "report": "Xato haqida xabar berish",
+    "version": "Versiya {{version}}"
   },
   "quiz": {
     "title": "Test va diktant",
