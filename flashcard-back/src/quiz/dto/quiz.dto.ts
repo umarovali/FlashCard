@@ -19,6 +19,10 @@ import { TRANSLATION_LANGS, type TranslationLang } from '../../common/constants'
 export const QUIZ_MODES = ['test', 'dictation'] as const
 export type QuizMode = (typeof QUIZ_MODES)[number]
 
+/** forward — слово → перевод, reverse — перевод → слово, mixed — вперемешку */
+export const QUIZ_DIRECTIONS = ['forward', 'mixed', 'reverse'] as const
+export type QuizDirection = (typeof QUIZ_DIRECTIONS)[number]
+
 /** Самое большое число слов в одном тесте */
 export const MAX_QUIZ_SIZE = 300
 
@@ -92,8 +96,14 @@ export class CreateQuizResultDto {
   @IsIn(QUIZ_MODES)
   mode!: QuizMode
 
+  @IsOptional()
+  @IsIn(QUIZ_DIRECTIONS)
+  direction?: QuizDirection
+
+  /** Старые версии сайта присылают флаг вместо направления: true — вперемешку */
+  @IsOptional()
   @IsBoolean()
-  bothWays!: boolean
+  bothWays?: boolean
 
   @IsIn(TRANSLATION_LANGS)
   lang!: TranslationLang

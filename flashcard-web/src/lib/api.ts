@@ -13,6 +13,7 @@ import type {
   OtpPurpose,
   Lang,
   QuizAnswer,
+  QuizDirection,
   QuizMode,
   QuizResult,
   QuizResultSummary,
@@ -112,7 +113,7 @@ export const api = {
   quizCards: (params: QuizCardsParams) => data<Card[]>(http.get('/quiz/cards', { params: quizParams(params) })),
   quizPool: (params: QuizCardsParams) => data<QuizPool>(http.get('/quiz/pool', { params: quizParams(params) })),
   // Диктант проверяет ИИ — ответ может идти несколько секунд
-  createQuizResult: (body: { mode: QuizMode; bothWays: boolean; lang: Lang; items: QuizAnswer[] }) =>
+  createQuizResult: (body: { mode: QuizMode; direction: QuizDirection; lang: Lang; items: QuizAnswer[] }) =>
     data<QuizResult>(http.post('/quiz/results', body, { timeout: 60_000 })),
   quizResults: (limit?: number) => data<QuizResultSummary[]>(http.get('/quiz/results', { params: { limit } })),
   quizResult: (id: string) => data<QuizResult>(http.get(`/quiz/results/${id}`)),

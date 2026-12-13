@@ -23,7 +23,7 @@ export default function QuizResultView({ result }: { result: QuizResult }) {
   const mistakes = [...new Set(result.items.filter((i) => i.verdict !== 'correct').map((i) => i.cardId))]
   const all = [...new Set(result.items.map((i) => i.cardId))]
   // Новая попытка заменяет этот экран — «назад» из неё ведёт к тестам, а не к старому итогу
-  const run = (cardIds: string[]) => replace(quizRunHref({ mode: result.mode, bothWays: result.bothWays, cardIds }))
+  const run = (cardIds: string[]) => replace(quizRunHref({ mode: result.mode, direction: result.direction ?? 'forward', cardIds }))
 
   const stats: { verdict: Verdict; label: string; show: boolean }[] = [
     { verdict: 'correct', label: isDictation ? t('quiz.correct') : t('quiz.knew'), show: true },

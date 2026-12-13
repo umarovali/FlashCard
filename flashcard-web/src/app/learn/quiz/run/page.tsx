@@ -6,7 +6,7 @@ import { motion } from 'motion/react'
 import { Button, SpinLoading } from 'antd-mobile'
 import { useTranslation } from 'react-i18next'
 import { useCreateQuizResult, useQuizCards } from '@/lib/queries'
-import { parseQuizRun, type QuizRun } from '@/lib/quiz'
+import { parseQuizRun, pickReversed, type QuizRun } from '@/lib/quiz'
 import { errorMessage } from '@/lib/errors'
 import { useSettings } from '@/store/settings'
 import TestRun from '@/components/quiz/TestRun'
@@ -57,11 +57,11 @@ function QuizSession({ cards, run }: { cards: Card[]; run: QuizRun }) {
   const save = useCreateQuizResult()
   const [answers, setAnswers] = useState<QuizAnswer[] | null>(null)
   // Направление каждой карточки выбираем один раз на старте
-  const [reversed] = useState(() => cards.map(() => run.bothWays && Math.random() < 0.5))
+  const [reversed] = useState(() => pickReversed(run.direction, cards.length))
 
   const finish = (list: QuizAnswer[]) => {
     setAnswers(list)
-    save.mutate({ mode: run.mode, bothWays: run.bothWays, lang, items: list })
+    save.mutate({ mode: run.mode, direction: run.direction, lang, items: list })
   }
 
   if (save.data)

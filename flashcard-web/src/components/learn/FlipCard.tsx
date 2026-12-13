@@ -7,8 +7,7 @@ import { FiVolume2 } from 'react-icons/fi'
 import { getSkin, skinFace } from '@/lib/skins'
 import { preloadSpeech, speak } from '@/lib/speak'
 import { useSettings } from '@/store/settings'
-import { LangTag } from '@/components/cards/WordCard'
-import { LANGS, type Card } from '@/lib/types'
+import type { Card } from '@/lib/types'
 import SkinBackdrop from './SkinBackdrop'
 import PosChip from './PosChip'
 
@@ -17,6 +16,7 @@ const SWIPE_THRESHOLD = 110
 /**
  * Карточка для повторения: тап — перевернуть, свайп вправо — «знаю», влево — «не знаю».
  * reversed — спрашиваем наоборот: на лицевой стороне перевод, вспомнить надо английское слово.
+ * На карточке только выбранный перевод: другие языки отвлекают, они есть в списке слов.
  */
 export default function FlipCard({
   card,
@@ -59,18 +59,6 @@ export default function FlipCard({
   }
 
   const mainLang = card.translation[primary] ? primary : 'ru'
-  // Где на карточке перевод — под ним два других языка. Где английское слово — их нет
-  const others = LANGS.filter((l) => l !== mainLang && card.translation[l])
-  const otherTranslations = (className: string, color: string) =>
-    others.length > 0 && (
-      <div className={`flex flex-col items-center ${className}`} style={{ color }}>
-        {others.map((l) => (
-          <p key={l} className="flex items-center gap-2">
-            <LangTag lang={l} /> {card.translation[l]}
-          </p>
-        ))}
-      </div>
-    )
   const unit = card.unitNumber && <span className="opacity-80">{t('card.unit', { unit: card.unitNumber })}</span>
   const speakButton = () => <SpeakButton word={card.word} label={t('card.listen')} />
 
@@ -96,39 +84,31 @@ export default function FlipCard({
         >
           <SkinBackdrop skin={skin} />
           <div className="relative flex flex-1 flex-col">
-            {reversed ? (
-              <>
-                {/* Динамик здесь не показываем — он бы сразу подсказал ответ */}
-                <div className="flex h-9 items-center gap-2 text-xs font-medium">
-                  <LangTag lang={mainLang} />
-                  <PosChip face={front}>{t(`pos.short.${card.partOfSpeech}`)}</PosChip>
-                  {unit}
-                </div>
-                <div className="flex flex-1 flex-col items-center justify-center text-center">
-                  <p className="font-display text-[28px] font-bold leading-tight" style={{ color: front.title }}>
-                    {card.translation[mainLang]}
-                  </p>
-                  {otherTranslations('mt-3 gap-1 text-sm', front.fg)}
-                  <p className="mt-5 text-sm">{t('learn.sayInEnglish')}</p>
-                </div>
-              </>
-            ) : (
-              <>
-                <div className="flex items-center justify-between gap-2 text-xs font-medium">
-                  <div className="flex items-center gap-2">
-                    <PosChip face={front}>{t(`pos.short.${card.partOfSpeech}`)}</PosChip>
-                    {unit}
-                  </div>
-                  {speakButton()}
-                </div>
-                <div className="flex flex-1 flex-col items-center justify-center text-center">
+            {/* Сверху — что нужно сделать. В перевёрнутой карточке динамика нет: он подсказал бы ответ */}
+            <div className="flex h-9 items-center justify-between gap-2">
+              <span className="rounded-full px-3 py-1 text-xs font-semibold" style={{ background: front.chip }}>
+                {reversed ? t('learn.sayInEnglish') : t('learn.recallTranslation')}
+              </span>
+              {!reversed && speakButton()}
+            </div>
+            <div className="flex flex-1 flex-col items-center justify-center text-center">
+              {reversed ? (
+                <p className="font-display text-[28px] font-bold leading-tight" style={{ color: front.title }}>
+                  {card.translation[mainLang]}
+                </p>
+              ) : (
+                <>
                   <p className="font-display text-[32px] font-bold leading-tight" style={{ color: front.title }}>
                     {card.word}
                   </p>
                   {card.transcription && <p className="mt-2 font-ipa text-base">{card.transcription}</p>}
-                </div>
-              </>
-            )}
+                </>
+              )}
+              <div className="mt-4 flex items-center gap-2 text-xs font-medium">
+                <PosChip face={front}>{t(`pos.short.${card.partOfSpeech}`)}</PosChip>
+                {unit}
+              </div>
+            </div>
             <p className="text-center text-xs opacity-70">{t('learn.tapToFlip')}</p>
           </div>
         </div>
@@ -159,7 +139,6 @@ export default function FlipCard({
                   <p className="mt-2 font-display text-2xl font-bold" style={{ color: back.title }}>
                     {card.translation[mainLang]}
                   </p>
-                  {otherTranslations('mt-5 gap-1.5 text-sm', back.fg)}
                 </>
               )}
             </div>

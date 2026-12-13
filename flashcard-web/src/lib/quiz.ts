@@ -1,15 +1,16 @@
 import type { QuizCardsParams } from './api'
-import type { QuizMode, Verdict } from './types'
+import { DIRECTIONS, type QuizDirection, type QuizMode, type Verdict } from './types'
+import { shuffle } from './format'
 
 /** Всё, что нужно, чтобы начать тест: режим, направление и какие слова взять */
 export interface QuizRun extends QuizCardsParams {
   mode: QuizMode
-  bothWays: boolean
+  direction: QuizDirection
 }
 
 /** Тест описывается адресом: «Пройти ещё раз» и «Повторить ошибки» — это просто новые ссылки */
-export function quizRunHref({ mode, bothWays, setIds, topicIds, unitFrom, unitTo, count, cardIds }: QuizRun) {
-  const q = new URLSearchParams({ mode, both: bothWays ? '1' : '0' })
+export function quizRunHref({ mode, direction, setIds, topicIds, unitFrom, unitTo, count, cardIds }: QuizRun) {
+  const q = new URLSearchParams({ mode, dir: direction })
   if (cardIds?.length) q.set('ids', cardIds.join(','))
   else {
     if (setIds?.length) q.set('sets', setIds.join(','))
@@ -28,7 +29,7 @@ export function parseQuizRun(q: URLSearchParams): QuizRun {
   const num = (key: string) => (q.get(key) ? Number(q.get(key)) : undefined)
   return {
     mode: q.get('mode') === 'dictation' ? 'dictation' : 'test',
-    bothWays: q.get('both') === '1',
+    direction: parseDirection(q),
     setIds: list('sets'),
     topicIds: list('topics'),
     cardIds: list('ids'),
@@ -36,6 +37,23 @@ export function parseQuizRun(q: URLSearchParams): QuizRun {
     unitTo: num('ut'),
     count: num('count'),
   }
+}
+
+/** Направление из адреса. В старых ссылках вместо него флаг both=1 — это «вперемешку» */
+function parseDirection(q: URLSearchParams): QuizDirection {
+  const dir = q.get('dir') as QuizDirection | null
+  if (dir && DIRECTIONS.includes(dir)) return dir
+  return q.get('both') === '1' ? 'mixed' : 'forward'
+}
+
+/**
+ * Какие карточки спросить наоборот (перевод → слово). Выбираем один раз на старте,
+ * чтобы карточка не «перескакивала» при перерисовке. Вперемешку — ровно половина, в случайном порядке
+ */
+export function pickReversed(direction: QuizDirection, count: number): boolean[] {
+  if (direction !== 'mixed') return Array<boolean>(count).fill(direction === 'reverse')
+  const half = Math.floor(count / 2) + (count % 2 && Math.random() < 0.5 ? 1 : 0)
+  return shuffle(Array.from({ length: count }, (_, i) => i < half))
 }
 
 /** Цвета вердикта — те же переменные, что у частей речи: зелёный, жёлтый, розовый */

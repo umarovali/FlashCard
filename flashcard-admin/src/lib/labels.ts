@@ -38,6 +38,8 @@ export const EVENT_LABELS: Record<string, string> = {
   skin_change: 'Смена дизайна карточек',
   learn_only_unknown_change: 'Настройка «только невыученные»',
   learn_both_ways_change: 'Настройка «в обе стороны»',
+  learn_direction_change: 'Настройка «как спрашивать»',
+  whats_new_show: 'Показ «Что нового»',
   install_click: 'Кнопка «Установить»',
   install_result: 'Ответ на установку',
   install_banner_hide: 'Баннер установки скрыт',

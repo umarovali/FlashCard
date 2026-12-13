@@ -71,6 +71,10 @@ export interface AuthResponse {
 /* ───────── Тест и диктант ───────── */
 
 export type QuizMode = 'test' | 'dictation'
+
+/** forward — слово → перевод, reverse — перевод → слово, mixed — вперемешку */
+export const DIRECTIONS = ['forward', 'mixed', 'reverse'] as const
+export type QuizDirection = (typeof DIRECTIONS)[number]
 /** Верно, верно с опечаткой (полбалла), неверно */
 export type Verdict = 'correct' | 'typo' | 'wrong'
 
@@ -98,7 +102,7 @@ export interface QuizResultItem {
 export interface QuizResultSummary {
   id: string
   mode: QuizMode
-  bothWays: boolean
+  direction: QuizDirection
   lang: Lang
   total: number
   score: number

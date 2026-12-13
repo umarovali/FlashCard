@@ -9,6 +9,7 @@ import { useMounted } from '@/hooks/useMounted'
 import { screenOf, track, trackAppOpen } from '@/lib/track'
 import BottomNav from './BottomNav'
 import Logo from './Logo'
+import { WhatsNewOnUpdate } from './WhatsNew'
 
 const PUBLIC_ROUTES = ['/login']
 /** Экраны без нижнего меню (полноэкранные): вход, сессия «Учить», идущий тест */
@@ -70,6 +71,8 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         {children}
       </motion.main>
       {!fullscreen && <BottomNav />}
+      {/* «Что нового» — один раз после обновления, на главной */}
+      {pathname === '/' && <WhatsNewOnUpdate />}
     </div>
   )
 }

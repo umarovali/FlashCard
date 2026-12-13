@@ -204,9 +204,15 @@
     "again": "Yana bir marta",
     "toSets": "To'plamlarga",
     "empty": "Bu to'plamda kartochkalar yo'q",
-    "bothWays": "Ikki tomonlama so'rash",
-    "bothWaysHint": "Ba'zan karta tarjimani ko'rsatadi — so'zni inglizcha eslang",
-    "sayInEnglish": "Inglizcha qanday aytiladi?"
+    "sayInEnglish": "Inglizcha qanday aytiladi?",
+    "direction": "Qanday so'rash",
+    "dirMixed": "Aralash",
+    "recallTranslation": "Tarjimasini eslang",
+    "dirHint": {
+      "forward": "Inglizcha so'zni ko'rsatamiz — tarjimasini eslang",
+      "mixed": "Kartalarning yarmi — inglizcha so'z, yarmi — tarjima",
+      "reverse": "Tarjimani ko'rsatamiz — so'zni inglizcha eslang"
+    }
   },
   "profile": {
     "takePhoto": "Rasmga olish",
@@ -275,7 +281,6 @@
     "unitTo": "Unitgacha",
     "count": "Nechta so'z",
     "all": "Hammasi",
-    "bothWaysHintDictation": "Ba'zan tarjima ko'rsatiladi — so'zni inglizcha yozing",
     "start": "Boshlash",
     "nothingSelected": "Kamida bitta to'plam tanlang",
     "noWordsInUnits": "Bu unitlarda so'z yo'q",
@@ -311,7 +316,12 @@
     "didntKnow": "Bilmayman",
     "empty": "Test uchun so'z yo'q",
     "minWords": "Kamida {{count}} ta so'z kerak — ko'proq tanlang",
-    "customPlaceholder": "O'z soningiz: {{min}}–{{max}}"
+    "customPlaceholder": "O'z soningiz: {{min}}–{{max}}",
+    "dirHintDictation": {
+      "forward": "Inglizcha so'zni ko'rsatamiz — tarjimasini yozing",
+      "mixed": "So'zlarning yarmi — inglizcha, yarmi — tarjima. Javobni boshqa tilda yozing",
+      "reverse": "Tarjimani ko'rsatamiz — so'zni inglizcha yozing"
+    }
   },
   "topics": {
     "animals": "Hayvonlar",
@@ -506,5 +516,30 @@
     "copied": "Havola nusxalandi",
     "done": "Tushunarli",
     "success": "Tayyor! FlashCard bosh ekranda"
+  },
+  "whatsNew": {
+    "title": "Nima yangi",
+    "ok": "Tushunarli",
+    "showAll": "FlashCard'da nima yangi",
+    "directions": {
+      "title": "So'rash tartibini tanlang",
+      "text": "Inglizcha so'z → tarjima, teskarisi yoki aralash. Sozlama «O'rganish», test va diktantda bor"
+    },
+    "cleanCard": {
+      "title": "Karta soddaroq bo'ldi",
+      "text": "Kartada faqat sizning tarjimangiz va tepada tushunarli ko'rsatma. Boshqa tillar — so'zlar ro'yxatida"
+    },
+    "scanner": {
+      "title": "Skaner ishonchliroq",
+      "text": "Aloqa uzilsa, skaner o'zi qayta urinadi"
+    },
+    "printed": {
+      "title": "Lug'atdagi tarjimalar",
+      "text": "Sahifada tarjima bosilgan bo'lsa, uni o'zgarishsiz olamiz. O'zbekcha — doim lotin yozuvida"
+    },
+    "vpn": {
+      "title": "VPN bo'yicha maslahat",
+      "text": "Sayt VPN sababli ochilmasa, nima qilish kerakligini aytamiz"
+    }
   }
 }

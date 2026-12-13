@@ -13,6 +13,7 @@ import type { QuizMode } from '@/lib/types'
 import SetItem from '@/components/cards/SetItem'
 import { EmptyState, ErrorState, FadeIn, ListSkeleton, PageHeader, Section, Segmented } from '@/components/shared/ui'
 import TopicsList from '@/components/topics/TopicsList'
+import DirectionPicker from '@/components/learn/DirectionPicker'
 import { useUi } from '@/store/ui'
 
 export default function LearnPage() {
@@ -21,8 +22,8 @@ export default function LearnPage() {
   const { data: stats } = useStats()
   const onlyUnknown = useSettings((s) => s.learnOnlyUnknown)
   const setOnlyUnknown = useSettings((s) => s.setLearnOnlyUnknown)
-  const bothWays = useSettings((s) => s.learnBothWays)
-  const setBothWays = useSettings((s) => s.setLearnBothWays)
+  const direction = useSettings((s) => s.learnDirection)
+  const setDirection = useSettings((s) => s.setLearnDirection)
   const tab = useUi((s) => s.libraryTab)
   const setTab = useUi((s) => s.setLibraryTab)
 
@@ -40,13 +41,14 @@ export default function LearnPage() {
         <Section>
           <List className="section-list">
             <List.Item extra={<Switch checked={onlyUnknown} onChange={setOnlyUnknown} />}>{t('learn.onlyUnknown')}</List.Item>
-            <List.Item
-              description={t('learn.bothWaysHint')}
-              extra={<Switch checked={bothWays} onChange={setBothWays} />}
-            >
-              {t('learn.bothWays')}
-            </List.Item>
           </List>
+          <DirectionPicker
+            layoutId="learn-direction"
+            title={t('learn.direction')}
+            value={direction}
+            onChange={setDirection}
+            className="border-t border-line px-4 pb-4 pt-3"
+          />
         </Section>
 
         {!!sets?.length && (

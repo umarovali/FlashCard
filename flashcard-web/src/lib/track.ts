@@ -128,7 +128,7 @@ if (typeof window !== 'undefined') {
     translationLang: 'translation_lang_change',
     cardSkin: 'skin_change',
     learnOnlyUnknown: 'learn_only_unknown_change',
-    learnBothWays: 'learn_both_ways_change',
+    learnDirection: 'learn_direction_change',
   } as const
   useSettings.subscribe((state, prev) => {
     for (const [key, name] of Object.entries(SETTINGS) as [keyof typeof SETTINGS, string][]) {

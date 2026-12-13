@@ -14,6 +14,8 @@ import ProfileHeader from '@/components/profile/ProfileHeader'
 import SettingsSection from '@/components/profile/SettingsSection'
 import EditProfilePopup from '@/components/profile/EditProfilePopup'
 import { useInstallFlow } from '@/components/install/InstallGuide'
+import { WhatsNewPopup } from '@/components/shared/WhatsNew'
+import { RELEASES } from '@/lib/releases'
 
 export default function ProfilePage() {
   const { t } = useTranslation()
@@ -22,6 +24,7 @@ export default function ProfilePage() {
   const logout = useAuth((s) => s.logout)
   const { data: user } = useMe()
   const [editing, setEditing] = useState(false)
+  const [news, setNews] = useState(false)
   const install = useInstallFlow()
 
   if (!user) return null
@@ -117,9 +120,12 @@ export default function ProfilePage() {
           <FiLogOut size={17} />
           {t('profile.logout')}
         </button>
-        <p className="mb-4 text-center text-xs text-muted">
-          FlashCard · {t('profile.version', { version: process.env.NEXT_PUBLIC_APP_VERSION })}
-        </p>
+        {/* Версия — заодно вход в «Что нового» */}
+        <button onClick={() => setNews(true)} className="mx-auto mb-4 flex flex-col items-center gap-0.5 text-xs text-muted">
+          <span>FlashCard · {t('profile.version', { version: process.env.NEXT_PUBLIC_APP_VERSION })}</span>
+          <span className="font-medium text-brand-text">{t('whatsNew.showAll')}</span>
+        </button>
+        <WhatsNewPopup visible={news} releases={RELEASES} onClose={() => setNews(false)} />
       </div>
 
       <EditProfilePopup user={user} visible={editing} onClose={() => setEditing(false)} />

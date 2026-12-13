@@ -11,6 +11,7 @@ import { FiCheck, FiX } from 'react-icons/fi'
 import { useInvalidateLibrary, useReview } from '@/lib/queries'
 import { useSettings } from '@/store/settings'
 import { shuffle } from '@/lib/format'
+import { pickReversed } from '@/lib/quiz'
 import FlipCard from '@/components/learn/FlipCard'
 import { EmptyState } from '@/components/shared/ui'
 import type { Card } from '@/lib/types'
@@ -31,12 +32,12 @@ export default function LearnSession({ cards, backHref = '/learn' }: { cards: Ca
   const review = useReview()
   const invalidate = useInvalidateLibrary()
   const onlyUnknown = useSettings((s) => s.learnOnlyUnknown)
-  const bothWays = useSettings((s) => s.learnBothWays)
+  const learnDirection = useSettings((s) => s.learnDirection)
 
   // Направление выбираем один раз на старте: при перерисовке карточка не должна «перескакивать»
   const makeDeck = (next: Card[]) => {
     const deck = shuffle(next)
-    return { deck, reversed: deck.map(() => bothWays && Math.random() < 0.5) }
+    return { deck, reversed: pickReversed(learnDirection, deck.length) }
   }
 
   const [state, setState] = useState(() => {

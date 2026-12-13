@@ -180,7 +180,7 @@ export class QuizService {
         data: {
           userId,
           mode: dto.mode,
-          bothWays: dto.bothWays,
+          direction: dto.direction ?? (dto.bothWays ? 'mixed' : 'forward'),
           lang: dto.lang,
           total: items.length,
           score: scorePercent(items.map((i) => i.verdict)),

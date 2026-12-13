@@ -113,8 +113,8 @@ model QuizResult {
   id        String   @id @default(uuid())
   /// test (знаю / не знаю) | dictation (ученик пишет ответ)
   mode      String
-  /// Спрашивали в обе стороны: иногда перевод → английское слово
-  bothWays  Boolean  @default(false)
+  /// Направление вопросов: forward (слово → перевод) | mixed (вперемешку) | reverse (перевод → слово)
+  direction String   @default("forward")
   /// Язык перевода, на котором шёл тест: ru | kg | uz
   lang      String
   total     Int

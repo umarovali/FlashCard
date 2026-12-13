@@ -4,12 +4,13 @@ import { useMemo, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { motion } from 'motion/react'
-import { Checkbox, List, Picker, Switch } from 'antd-mobile'
+import { Checkbox, List, Picker } from 'antd-mobile'
 import { RightOutline } from 'antd-mobile-icons'
 import { useTranslation } from 'react-i18next'
 import { FiCheckSquare, FiEdit3 } from 'react-icons/fi'
 import { useQuizPool, useQuizResults, useQuizUnits, useSets, useTopics } from '@/lib/queries'
 import TopicChips from '@/components/topics/TopicChips'
+import DirectionPicker from '@/components/learn/DirectionPicker'
 import { quizRunHref, scoreColor } from '@/lib/quiz'
 import { formatDate } from '@/lib/format'
 import { useLanguage } from '@/hooks/useLanguage'
@@ -75,7 +76,7 @@ export default function QuizSetupPage() {
     router.push(
       quizRunHref({
         mode: s.mode,
-        bothWays: s.bothWays,
+        direction: s.direction,
         count: count || undefined,
         topicIds,
         ...sourceParams,
@@ -180,17 +181,18 @@ export default function QuizSetupPage() {
           </Section>
         )}
 
-        {/* Сколько слов и направление */}
         <Section title={t('quiz.count')}>
           <CountPicker pool={pool} count={count} onChange={(n) => s.update({ count: n })} />
-          <List className="section-list">
-            <List.Item
-              description={s.mode === 'dictation' ? t('quiz.bothWaysHintDictation') : t('learn.bothWaysHint')}
-              extra={<Switch checked={s.bothWays} onChange={(bothWays) => s.update({ bothWays })} />}
-            >
-              {t('learn.bothWays')}
-            </List.Item>
-          </List>
+        </Section>
+
+        <Section title={t('learn.direction')}>
+          <DirectionPicker
+            layoutId="quiz-direction"
+            dictation={s.mode === 'dictation'}
+            value={s.direction}
+            onChange={(direction) => s.update({ direction })}
+            className="px-4 pb-4 pt-2"
+          />
         </Section>
 
         <motion.button

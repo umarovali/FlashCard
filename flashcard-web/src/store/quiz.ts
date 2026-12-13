@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
-import type { QuizMode } from '@/lib/types'
+import type { QuizDirection, QuizMode } from '@/lib/types'
 
 /** Откуда брать слова: отмеченные наборы или диапазон юнитов */
 export type QuizSource = 'sets' | 'units'
@@ -17,7 +17,7 @@ interface QuizSettingsState {
   topicIds: string[]
   /** 0 — все слова */
   count: number
-  bothWays: boolean
+  direction: QuizDirection
   update: (patch: Partial<Omit<QuizSettingsState, 'update'>>) => void
 }
 
@@ -31,9 +31,21 @@ export const useQuizSettings = create<QuizSettingsState>()(
       unitTo: null,
       topicIds: [],
       count: 30,
-      bothWays: false,
+      direction: 'forward',
       update: (patch) => set(patch),
     }),
-    { name: 'flashcard-quiz' },
+    {
+      name: 'flashcard-quiz',
+      version: 1,
+      // До 1.2.0 был флаг «Спрашивать в обе стороны»: включённый — это «вперемешку»
+      migrate: (persisted, version) => {
+        const state = persisted as Partial<QuizSettingsState> & { bothWays?: boolean }
+        if (version < 1) {
+          const { bothWays, ...rest } = state
+          return { ...rest, direction: bothWays ? 'mixed' : 'forward' }
+        }
+        return state
+      },
+    },
   ),
 )
