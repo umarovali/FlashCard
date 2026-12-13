@@ -1,15 +1,16 @@
 'use client'
 
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { motion, useMotionValue, useTransform, type PanInfo } from 'motion/react'
 import { useTranslation } from 'react-i18next'
-import { FiVolume2 } from 'react-icons/fi'
+import { FiBookOpen, FiVolume2 } from 'react-icons/fi'
 import { getSkin, skinFace } from '@/lib/skins'
 import { preloadSpeech, speak } from '@/lib/speak'
 import { useSettings } from '@/store/settings'
 import type { Card } from '@/lib/types'
 import SkinBackdrop from './SkinBackdrop'
 import PosChip from './PosChip'
+import WordDetailsSheet from '@/components/cards/WordDetailsSheet'
 
 const SWIPE_THRESHOLD = 110
 
@@ -32,6 +33,7 @@ export default function FlipCard({
   onAnswer: (known: boolean) => void
 }) {
   const { t } = useTranslation()
+  const [details, setDetails] = useState(false)
   const primary = useSettings((s) => s.translationLang)
   const accent = useSettings((s) => s.accent)
   const skin = getSkin(useSettings((s) => s.cardSkin))
@@ -142,9 +144,24 @@ export default function FlipCard({
                 </>
               )}
             </div>
+            {/* Все значения и примеры — только на обороте: на лицевой стороне это подсказка */}
+            <button
+              type="button"
+              onPointerDown={(e) => e.stopPropagation()}
+              onClick={(e) => {
+                e.stopPropagation()
+                setDetails(true)
+              }}
+              className="mx-auto flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-semibold active:scale-95"
+              style={{ background: back.chip, color: back.fg }}
+            >
+              <FiBookOpen size={15} /> {t('details.open')}
+            </button>
           </div>
         </div>
       </motion.div>
+
+      <WordDetailsSheet card={details ? card : null} onClose={() => setDetails(false)} />
 
       {/* Подсказки при свайпе */}
       <motion.span

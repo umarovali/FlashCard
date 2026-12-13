@@ -13,6 +13,11 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '1.3.0',
+    date: '2026-12-14T00:00:00+06:00',
+    items: [{ key: 'details', icon: 'book' }],
+  },
+  {
     version: '1.2.0',
     date: '2026-12-14T00:00:00+06:00',
     items: [

@@ -13,6 +13,7 @@ import { QuizModule } from './quiz/quiz.module'
 import { TopicsModule } from './topics/topics.module'
 import { FeedbackModule } from './feedback/feedback.module'
 import { TtsModule } from './tts/tts.module'
+import { WordsModule } from './words/words.module'
 import { EventsModule } from './events/events.module'
 import { AdminModule } from './admin/admin.module'
 import { UserThrottlerGuard } from './common/user-throttler.guard'
@@ -33,6 +34,7 @@ import { UserThrottlerGuard } from './common/user-throttler.guard'
     TopicsModule,
     FeedbackModule,
     TtsModule,
+    WordsModule,
     EventsModule,
     AdminModule,
   ],

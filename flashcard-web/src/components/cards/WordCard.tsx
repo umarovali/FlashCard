@@ -2,16 +2,16 @@
 
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { AnimatePresence, motion } from 'motion/react'
-import { FiVolume2, FiMoreHorizontal, FiCheck, FiChevronDown } from 'react-icons/fi'
+import { FiVolume2, FiMoreHorizontal, FiCheck, FiBookOpen, FiChevronRight } from 'react-icons/fi'
 import { getSkin, skinFace } from '@/lib/skins'
 import { speak } from '@/lib/speak'
 import { useSettings } from '@/store/settings'
-import { LANGS, type Card } from '@/lib/types'
+import type { Card } from '@/lib/types'
 import SkinBackdrop from '@/components/learn/SkinBackdrop'
 import PosChip from '@/components/learn/PosChip'
+import WordDetailsSheet from './WordDetailsSheet'
 
-/** Карточка из ТЗ: цвет = часть речи (в выбранном дизайне), основной перевод сразу, остальные в «Подробнее» */
+/** Карточка из ТЗ: цвет = часть речи (в выбранном дизайне), основной перевод сразу; другие языки, значения и примеры — в «Подробнее» */
 export default function WordCard({ card, onMenu }: { card: Card; onMenu?: (card: Card) => void }) {
   const { t } = useTranslation()
   const [open, setOpen] = useState(false)
@@ -21,7 +21,6 @@ export default function WordCard({ card, onMenu }: { card: Card; onMenu?: (card:
 
   const mainText = card.translation[primary] || card.translation.ru
   const mainLang = card.translation[primary] ? primary : 'ru'
-  const extra = LANGS.filter((l) => l !== mainLang && card.translation[l])
 
   return (
     <article className="overflow-hidden glass rounded-2xl">
@@ -67,33 +66,15 @@ export default function WordCard({ card, onMenu }: { card: Card; onMenu?: (card:
         <span className="text-[15px] text-ink">{mainText}</span>
       </div>
 
-      {extra.length > 0 && (
-        <div className="border-t border-line px-4 py-2.5">
-          <button onClick={() => setOpen((v) => !v)} className="flex items-center gap-1 text-xs text-muted">
-            <motion.span animate={{ rotate: open ? 180 : 0 }} className="inline-flex">
-              <FiChevronDown />
-            </motion.span>
-            {open ? t('card.less') : t('card.more')}
-          </button>
-          <AnimatePresence initial={false}>
-            {open && (
-              <motion.div
-                initial={{ height: 0, opacity: 0 }}
-                animate={{ height: 'auto', opacity: 1 }}
-                exit={{ height: 0, opacity: 0 }}
-                className="overflow-hidden"
-              >
-                {extra.map((l) => (
-                  <div key={l} className="flex items-center gap-2 pt-2">
-                    <LangTag lang={l} />
-                    <span className="text-[13px] text-muted">{card.translation[l]}</span>
-                  </div>
-                ))}
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </div>
-      )}
+      <button
+        onClick={() => setOpen(true)}
+        className="flex w-full items-center gap-2 border-t border-line px-4 py-2.5 text-xs font-medium text-brand-text active:bg-surface-2"
+      >
+        <FiBookOpen size={14} />
+        <span className="flex-1 text-left">{t('details.open')}</span>
+        <FiChevronRight size={14} className="text-muted" />
+      </button>
+      <WordDetailsSheet card={open ? card : null} onClose={() => setOpen(false)} />
     </article>
   )
 }

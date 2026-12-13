@@ -40,6 +40,7 @@ export const EVENT_LABELS: Record<string, string> = {
   learn_both_ways_change: 'Настройка «в обе стороны»',
   learn_direction_change: 'Настройка «как спрашивать»',
   whats_new_show: 'Показ «Что нового»',
+  word_details_open: 'Открыл «Подробнее» о слове',
   install_click: 'Кнопка «Установить»',
   install_result: 'Ответ на установку',
   install_banner_hide: 'Баннер установки скрыт',
@@ -71,6 +72,7 @@ export const AI_KINDS: Record<string, string> = {
   scan: 'Сканы',
   grade: 'Проверка диктанта',
   topics: 'Подбор тем',
+  word: '«Подробнее» о слове',
 }
 
 export const AUDIENCE_LABELS: Record<string, string> = {

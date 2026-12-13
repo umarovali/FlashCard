@@ -1,7 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, type QuizCardsParams } from './api'
 import { useAuth } from '@/store/auth'
-import type { Card, QuizResult, SetDetail, User } from './types'
+import type { Card, Lang, QuizResult, SetDetail, User } from './types'
+import { isNetworkError } from './errors'
 
 export const keys = {
   me: ['me'] as const,
@@ -100,6 +101,17 @@ export const useQuizResults = (limit?: number) =>
 
 export const useQuizResult = (id: string) =>
   useQuery({ queryKey: keys.quizResult(id), queryFn: () => api.quizResult(id), enabled: useAuthed() && !!id })
+
+/** «Подробнее» о слове: статья не меняется — грузим один раз за сессию */
+export const useWordDetails = (cardId: string | undefined, lang: Lang) =>
+  useQuery({
+    queryKey: ['words', cardId, lang],
+    queryFn: () => api.wordDetails(cardId!, lang),
+    enabled: useAuthed() && !!cardId,
+    staleTime: Infinity,
+    // Сервер сам повторяет запрос к ИИ; здесь — только если не дошли до сервера
+    retry: (count, error) => count < 1 && isNetworkError(error),
+  })
 
 /* ───────── Изменения ───────── */
 

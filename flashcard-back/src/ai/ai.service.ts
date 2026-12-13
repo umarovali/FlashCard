@@ -13,6 +13,12 @@ import { PARTS_OF_SPEECH } from '../common/constants'
 import { TOPIC_KEYS, TOPICS_PROMPT, type TopicKey } from '../common/topics'
 import { PrismaService } from '../prisma/prisma.service'
 import { withRetry } from '../common/retry'
+import {
+  normalizeEntry,
+  WordEntrySchema,
+  wordEntryPrompt,
+  type WordEntry,
+} from '../words/word-entry.schema'
 
 const ScannedCardSchema = z.object({
   number: z
@@ -274,9 +280,49 @@ export class AiService {
     return new Map((response.parsed_output?.results ?? []).map((r) => [r.id, r.topic]))
   }
 
+  /**
+   * Словарная статья для «Подробнее»: все части речи, значения с переводами, примеры, формы.
+   * Короткие сбои связи повторяем — ученик в это время видит загрузку.
+   */
+  async wordEntry(word: string, lang: string, userId?: string): Promise<WordEntry> {
+    const deadline = Date.now() + WORD_BUDGET_MS
+    const response = await withRetry(
+      () =>
+        this.client.beta.messages.parse(
+          {
+            model: this.model,
+            max_tokens: 8000,
+            output_config: { effort: 'low', format: betaZodOutputFormat(WordEntrySchema) },
+            system: wordEntryPrompt(lang),
+            messages: [{ role: 'user', content: word }],
+          },
+          // Обычно статья готова за 2–5 с; дольше — значит, связь повисла
+          {
+            maxRetries: 0,
+            timeout: Math.min(WORD_ATTEMPT_MS, Math.max(5_000, deadline - Date.now())),
+          },
+        ),
+      {
+        delays: WORD_RETRY_DELAYS_MS,
+        retryable: isTransientAiError,
+        deadline,
+        minAttemptMs: 8_000,
+        onRetry: (error, attempt, delay) =>
+          this.logger.warn(
+            `Word entry attempt ${attempt} failed (${describeAiError(error)}), retry in ${delay} ms`,
+          ),
+      },
+    ).catch((error: unknown) => this.toHttpError(error))
+    this.logCost('word', userId, response.model, response.usage)
+    if (!response.parsed_output) {
+      throw new BadGatewayException({ code: 'AI_UNAVAILABLE', message: 'Empty dictionary entry' })
+    }
+    return normalizeEntry(response.parsed_output)
+  }
+
   /** Токены и цена каждого запроса: в лог и в базу — из базы расходы видны в аналитике */
   private logCost(
-    kind: 'scan' | 'grade' | 'topics',
+    kind: 'scan' | 'grade' | 'topics' | 'word',
     userId: string | undefined,
     model: string,
     usage: { input_tokens: number; output_tokens: number },
@@ -342,6 +388,11 @@ export class AiService {
 const SCAN_BUDGET_MS = 100_000
 /** Паузы между повторами скана: сбои связи через прокси длятся от секунд до минуты */
 const SCAN_RETRY_DELAYS_MS = [2_000, 5_000, 10_000, 20_000]
+/** «Подробнее»: ученик ждёт на экране, поэтому повторов меньше, чем у скана */
+const WORD_RETRY_DELAYS_MS = [1_500, 4_000]
+/** Дольше ученик ждать не станет: лучше честно сказать «нет связи» и дать кнопку «Повторить» */
+const WORD_BUDGET_MS = 40_000
+const WORD_ATTEMPT_MS = 20_000
 /** Скан идёт 15–40 с: если до конца бюджета меньше — повтор не успеет, сразу отвечаем ошибкой */
 const MIN_SCAN_ATTEMPT_MS = 20_000
 

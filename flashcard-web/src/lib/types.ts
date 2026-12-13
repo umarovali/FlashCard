@@ -15,6 +15,23 @@ export interface User {
   createdAt: string
 }
 
+/** Словарная статья для «Подробнее» — пишет ИИ, общая для всех учеников */
+export interface WordEntry {
+  word: string
+  transcription: string | null
+  parts: {
+    partOfSpeech: string
+    meanings: { translations: string[]; gloss: string; example: { en: string; translation: string } }[]
+  }[]
+  forms: { kind: string; form: string }[]
+}
+
+export interface WordDetails {
+  /** true — статья уже была в базе, false — её только что написал ИИ */
+  cached: boolean
+  entry: WordEntry
+}
+
 export interface Card {
   id: string
   word: string

@@ -527,7 +527,8 @@ export class AnalyticsService {
       SELECT d.day::text AS day,
         coalesce(sum(a."costUsd") FILTER (WHERE a.kind = 'scan'), 0) AS scan,
         coalesce(sum(a."costUsd") FILTER (WHERE a.kind = 'grade'), 0) AS grade,
-        coalesce(sum(a."costUsd") FILTER (WHERE a.kind = 'topics'), 0) AS topics
+        coalesce(sum(a."costUsd") FILTER (WHERE a.kind = 'topics'), 0) AS topics,
+        coalesce(sum(a."costUsd") FILTER (WHERE a.kind = 'word'), 0) AS word
       FROM d LEFT JOIN "AiUsage" a ON ${day('a."createdAt"')} = d.day
       GROUP BY d.day ORDER BY d.day`
 
@@ -556,6 +557,7 @@ export class AnalyticsService {
         scan: num(d.scan),
         grade: num(d.grade),
         topics: num(d.topics),
+        word: num(d.word),
       })),
       kinds: kinds.map((k) => ({
         kind: String(k.kind),

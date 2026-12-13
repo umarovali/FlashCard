@@ -188,7 +188,7 @@ model Scan {
 /// Запрос к Claude: токены и цена — из них расходы в аналитике
 model AiUsage {
   id           String   @id @default(uuid())
-  /// scan | grade | topics
+  /// scan | grade | topics | word
   kind         String
   model        String
   inputTokens  Int
@@ -200,6 +200,20 @@ model AiUsage {
   user   User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
 
   @@index([createdAt])
+}
+
+/// Словарная статья для «Подробнее». ИИ пишет её один раз на слово и язык перевода — дальше для всех из базы
+model WordEntry {
+  id        String   @id @default(uuid())
+  /// Слово в нижнем регистре, пробелы схлопнуты
+  word      String
+  /// ru | kg | uz
+  lang      String
+  /// { word, transcription, parts: [{ partOfSpeech, meanings: [{ translations, gloss, example }] }], forms }
+  data      Json
+  createdAt DateTime @default(now())
+
+  @@unique([word, lang])
 }
 
 /// Действие ученика в приложении: открыл, послушал слово, сменил акцент… Отсюда аналитика функций

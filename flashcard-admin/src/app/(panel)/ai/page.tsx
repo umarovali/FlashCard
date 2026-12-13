@@ -69,6 +69,7 @@ export default function AiPage() {
               { key: 'scan', name: AI_KINDS.scan },
               { key: 'grade', name: AI_KINDS.grade },
               { key: 'topics', name: AI_KINDS.topics },
+              { key: 'word', name: AI_KINDS.word },
             ]}
           />
         }
@@ -79,7 +80,8 @@ export default function AiPage() {
           { title: AI_KINDS.scan, dataIndex: 'scan', align: 'right', render: usd },
           { title: AI_KINDS.grade, dataIndex: 'grade', align: 'right', render: usd },
           { title: AI_KINDS.topics, dataIndex: 'topics', align: 'right', render: usd },
-          { title: 'Всего', key: 'sum', align: 'right', render: (_, r) => usd(r.scan + r.grade + r.topics) },
+          { title: AI_KINDS.word, dataIndex: 'word', align: 'right', render: usd },
+          { title: 'Всего', key: 'sum', align: 'right', render: (_, r) => usd(r.scan + r.grade + r.topics + r.word) },
         ]}
       />
 

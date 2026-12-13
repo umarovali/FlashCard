@@ -49,7 +49,8 @@
     "SCAN_LIMIT_TOTAL": "Sinov davri uchun barcha skanerlashlardan foydalandingiz",
     "SCAN_LIMIT_GLOBAL": "Sinov davridagi skanerlashlar tugadi. Kartochkalar va takrorlash odatdagidek ishlaydi",
     "AI_UNREACHABLE": "Sun'iy intellekt bilan bog'lanib bo'lmadi. Bir-ikki daqiqadan so'ng qaytadan urinib ko'ring",
-    "TELEGRAM_UNAVAILABLE": "Telegram hozir ishlamayapti — kod yuborilmadi. Bir-ikki daqiqadan so'ng qaytadan urinib ko'ring"
+    "TELEGRAM_UNAVAILABLE": "Telegram hozir ishlamayapti — kod yuborilmadi. Bir-ikki daqiqadan so'ng qaytadan urinib ko'ring",
+    "WORD_LIMIT_DAILY": "Bugungi yangi so'zlar limiti tugadi. Ochilgan so'zlar mavjud, yangilari — ertaga"
   },
   "nav": {
     "home": "Bosh sahifa",
@@ -540,6 +541,39 @@
     "vpn": {
       "title": "VPN bo'yicha maslahat",
       "text": "Sayt VPN sababli ochilmasa, nima qilish kerakligini aytamiz"
+    },
+    "details": {
+      "title": "So'z haqida «Batafsil»",
+      "text": "So'zning barcha ma'nolari, ovozli misollar va shakllari. Tugma — so'zlar ro'yxatida va kartaning orqasida"
+    }
+  },
+  "details": {
+    "open": "Batafsil",
+    "fromCard": "Kartangizda",
+    "loading": "Lug'at maqolasini tayyorlayapmiz…",
+    "loadingHint": "Birinchi marta bir necha soniya ketadi",
+    "forms": "So'z shakllari",
+    "aiNote": "Maqolani SI yozgan — unda noaniqliklar bo'lishi mumkin",
+    "pos": {
+      "noun": "Ot",
+      "verb": "Fe'l",
+      "adjective": "Sifat",
+      "adverb": "Ravish",
+      "pronoun": "Olmosh",
+      "preposition": "Predlog",
+      "conjunction": "Bog'lovchi",
+      "determiner": "Aniqlovchi",
+      "interjection": "Undov",
+      "phrase": "Ibora"
+    },
+    "form": {
+      "plural": "Ko'plik",
+      "third_person": "3-shaxs (he/she)",
+      "past": "O'tgan zamon",
+      "past_participle": "3-shakl",
+      "ing": "-ing shakli",
+      "comparative": "Qiyosiy daraja",
+      "superlative": "Orttirma daraja"
     }
   }
 }

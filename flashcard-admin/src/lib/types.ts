@@ -121,7 +121,7 @@ export interface Audience {
 
 export interface AiCosts {
   range: Range
-  daily: { day: string; scan: number; grade: number; topics: number }[]
+  daily: { day: string; scan: number; grade: number; topics: number; word: number }[]
   kinds: {
     kind: string
     requests: number

@@ -24,6 +24,7 @@ import type {
   TopicSummary,
   QuizPool,
   ScanQuota,
+  WordDetails,
 } from './types'
 
 /** Какие слова взять в тест: наборы и/или юниты, сколько, или конкретные карточки */
@@ -118,6 +119,10 @@ export const api = {
   quizResults: (limit?: number) => data<QuizResultSummary[]>(http.get('/quiz/results', { params: { limit } })),
   quizResult: (id: string) => data<QuizResult>(http.get(`/quiz/results/${id}`)),
   acceptQuizItem: (id: string, index: number) => data<QuizResult>(http.patch(`/quiz/results/${id}/items/${index}/accept`)),
+
+  // Новую статью пишет ИИ: до ~10 с, при сбоях связи сервер повторяет
+  wordDetails: (cardId: string, lang: Lang) =>
+    data<WordDetails>(http.get(`/words/${cardId}`, { params: { lang }, timeout: 60_000 })),
 
   topics: () => data<TopicSummary[]>(http.get('/topics')),
   topic: (id: string) => data<TopicDetail>(http.get(`/topics/${id}`)),
