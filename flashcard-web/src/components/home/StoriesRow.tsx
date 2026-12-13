@@ -3,21 +3,24 @@
 
 import { useCallback, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Skeleton } from 'antd-mobile'
 import { useStories } from '@/lib/queries'
 import type { Story } from '@/lib/types'
 import StoryViewer from '@/components/stories/StoryViewer'
 
 /**
  * Истории — ряд плиток-квадратов на главной. Непросмотренные — с цветной рамкой и первыми в ряду.
+ * Пока грузятся — серые плитки-заготовки того же размера, чтобы блоки ниже не прыгали.
  * Нет активных историй — ряда нет совсем.
  */
 export default function StoriesRow() {
   const { t } = useTranslation()
-  const { data } = useStories()
+  const { data, isPending } = useStories()
   // Список запоминаем на момент открытия: пока смотрим, плитки «просмотрено» не переставляются
   const [open, setOpen] = useState<{ list: Story[]; index: number } | null>(null)
   const close = useCallback(() => setOpen(null), [])
 
+  if (isPending) return <StoriesSkeleton label={t('stories.title')} />
   if (!data?.length) return null
 
   return (
@@ -41,6 +44,22 @@ export default function StoriesRow() {
         ))}
       </div>
       {open && <StoryViewer stories={open.list} startIndex={open.index} onClose={close} />}
+    </section>
+  )
+}
+
+function StoriesSkeleton({ label }: { label: string }) {
+  return (
+    <section aria-label={label} aria-busy className="mb-4">
+      <div className="flex gap-2.5 overflow-hidden px-4 pb-1">
+        {Array.from({ length: 4 }, (_, i) => (
+          <span key={i} className="shrink-0 rounded-[22px] bg-line p-[2.5px]">
+            <span className="block overflow-hidden rounded-[19.5px] border-2 border-bg">
+              <Skeleton animated style={{ '--width': '80px', '--height': '96px', '--border-radius': '0' } as React.CSSProperties} />
+            </span>
+          </span>
+        ))}
+      </div>
     </section>
   )
 }
