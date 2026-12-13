@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { Button, Popup } from 'antd-mobile'
 import { useTranslation } from 'react-i18next'
-import { FiBookOpen, FiCamera, FiLayers, FiRepeat, FiWifiOff } from 'react-icons/fi'
+import { FiBookOpen, FiCamera, FiGlobe, FiLayers, FiList, FiRepeat, FiWifiOff } from 'react-icons/fi'
 import { PiSparkle } from 'react-icons/pi'
 import { RELEASES, unseenReleases, type NewsIcon, type Release } from '@/lib/releases'
 import { useAuth } from '@/store/auth'
@@ -15,6 +15,8 @@ const ICONS: Record<NewsIcon, React.ReactNode> = {
   card: <FiLayers size={18} />,
   scan: <FiCamera size={18} />,
   book: <FiBookOpen size={18} />,
+  globe: <FiGlobe size={18} />,
+  list: <FiList size={18} />,
   wifi: <FiWifiOff size={18} />,
 }
 

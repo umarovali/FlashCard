@@ -108,6 +108,7 @@ const VALUE_LABELS: Record<string, string> = {
   ru: 'Русский',
   kg: 'Кыргызский',
   uz: 'Узбекский',
+  en: 'Английский',
   'en-GB': 'Британский',
   'en-US': 'Американский',
   light: 'Светлая',

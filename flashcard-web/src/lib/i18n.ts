@@ -3,7 +3,8 @@ import { initReactI18next } from 'react-i18next'
 import ru from '@/locales/ru.json'
 import kg from '@/locales/kg.json'
 import uz from '@/locales/uz.json'
-import { LANGS, type Lang } from './types'
+import en from '@/locales/en.json'
+import { UI_LANGS, type UiLang } from './types'
 
 /**
  * Свой экземпляр i18next на каждого провайдера (а не общий синглтон):
@@ -14,6 +15,7 @@ const resources = {
   ru: { translation: ru },
   kg: { translation: kg },
   uz: { translation: uz },
+  en: { translation: en },
 }
 
 /**
@@ -27,13 +29,13 @@ export function syncResources(instance: i18n) {
   void instance.changeLanguage(instance.language) // перерисовать тексты
 }
 
-export function createI18n(lang: Lang): i18n {
+export function createI18n(lang: UiLang): i18n {
   const instance = i18next.createInstance()
   instance.use(initReactI18next).init({
     resources,
     lng: lang,
     fallbackLng: 'ru',
-    supportedLngs: [...LANGS],
+    supportedLngs: [...UI_LANGS],
     interpolation: { escapeValue: false },
     initAsync: false,
     react: { useSuspense: false },

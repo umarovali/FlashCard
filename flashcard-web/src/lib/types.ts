@@ -1,8 +1,13 @@
 export const PARTS_OF_SPEECH = ['noun', 'verb', 'adjective', 'phrase', 'other'] as const
 export type PartOfSpeech = (typeof PARTS_OF_SPEECH)[number]
 
+/** Языки перевода слов (на карточках) */
 export const LANGS = ['ru', 'kg', 'uz'] as const
 export type Lang = (typeof LANGS)[number]
+
+/** Языки интерфейса: перевод слов остаётся на одном из LANGS, а меню и кнопки могут быть и на английском */
+export const UI_LANGS = ['ru', 'kg', 'uz', 'en'] as const
+export type UiLang = (typeof UI_LANGS)[number]
 
 export type Translation = { ru: string; kg?: string; uz?: string }
 

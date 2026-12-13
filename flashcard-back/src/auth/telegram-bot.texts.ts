@@ -1,4 +1,5 @@
-export type BotLang = 'ru' | 'kg' | 'uz'
+export const BOT_LANGS = ['ru', 'kg', 'uz', 'en'] as const
+export type BotLang = (typeof BOT_LANGS)[number]
 
 const TEXTS = {
   ru: {
@@ -46,6 +47,21 @@ const TEXTS = {
     verifiedNoCode: "Raqam tasdiqlandi ✅\nIlovaga qayting va kodni so'rang — u shu yerga keladi.",
     code: (code: string) =>
       `🔐 FlashCard kodi: <code>${code}</code>\n\n10 daqiqa amal qiladi. Uni hech kimga aytmang.`,
+  },
+  en: {
+    welcome:
+      'Hi! This is the <b>FlashCard</b> bot — your sign-in codes arrive here.\n\nOpen the app and tap «Get code».',
+    help: 'FlashCard codes arrive here. To get a code, tap «Get code» in the app.',
+    shareContact: 'To get your FlashCard code, confirm your phone number — tap the button below 👇',
+    shareButton: '📱 Share phone number',
+    linkExpired: 'This link has expired. Go back to the app and request the code again.',
+    notYours: 'We need your own number — tap the «📱 Share phone number» button below.',
+    mismatch: (tg: string, app: string) =>
+      `The number of this Telegram account (${tg}) does not match the number in the app (${app}).\n\nSign in to Telegram with ${app} or enter ${tg} in the app.`,
+    verifiedNoCode:
+      'Number confirmed ✅\nGo back to the app and request the code — it will arrive here.',
+    code: (code: string) =>
+      `🔐 Your FlashCard code: <code>${code}</code>\n\nValid for 10 minutes. Do not share it with anyone.`,
   },
 }
 

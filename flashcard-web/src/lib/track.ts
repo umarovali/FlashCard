@@ -2,7 +2,7 @@ import axios from 'axios'
 import { API_BASE, http } from '@/lib/api'
 import { useAuth } from '@/store/auth'
 import { useSettings } from '@/store/settings'
-import { LANG_COOKIE } from '@/lib/lang'
+import { currentUiLang } from '@/lib/lang'
 
 /*
  * «Тетрадь» действий ученика для аналитики: что открыл, что нажал, с какого телефона.
@@ -108,7 +108,7 @@ export function trackAppOpen() {
   const { accent, translationLang, cardSkin } = useSettings.getState()
   track('app_open', {
     ...device(),
-    lang: new RegExp(`(?:^|; )${LANG_COOKIE}=(\\w+)`).exec(document.cookie)?.[1] ?? 'ru',
+    lang: currentUiLang(),
     translationLang,
     accent,
     skin: cardSkin,

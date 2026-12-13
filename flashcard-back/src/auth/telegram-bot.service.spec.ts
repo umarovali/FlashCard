@@ -163,6 +163,40 @@ describe('TelegramBotService', () => {
     expect(contacts.size).toBe(0)
   })
 
+  it('English UI: the code message and the button are in English', async () => {
+    const { service, sendMessage, contacts, issueCode } = setup()
+    contacts.set(PHONE, String(CHAT))
+    await service.deliver(PHONE, '5150', 'en')
+    expect(sendMessage).toHaveBeenCalledWith(
+      String(CHAT),
+      expect.stringContaining('Your FlashCard code: <code>5150</code>'),
+      expect.anything(),
+    )
+
+    // Новый ученик: язык ссылки (из приложения) важнее языка Telegram
+    contacts.clear()
+    issueCode('5151')
+    const delivery = await service.deliver(PHONE, '5151', 'en')
+    const link = (delivery as { link: string }).link
+    const start = service.handleStart({
+      match: startParam(link),
+      chat: { id: CHAT },
+      from: { language_code: 'ru' },
+    })
+    expect(start).toMatchObject({ lang: 'en', keyboard: 'contact' })
+    expect(start.text).toContain('confirm your phone number')
+  })
+
+  it('without a link the bot answers in the Telegram language, English included', () => {
+    const { service } = setup()
+    const reply = (code?: string) =>
+      service.handleStart({ match: '', chat: { id: CHAT }, from: { language_code: code } })
+    expect(reply('en-US').lang).toBe('en')
+    expect(reply('ky').lang).toBe('kg')
+    expect(reply('de').lang).toBe('ru')
+    expect(reply(undefined).lang).toBe('ru')
+  })
+
   it('unknown or expired start link is refused', () => {
     const { service } = setup()
     const reply = service.handleStart({ match: 'no-such-link', chat: { id: CHAT } })

@@ -522,6 +522,14 @@
     "title": "Nima yangi",
     "ok": "Tushunarli",
     "showAll": "FlashCard'da nima yangi",
+    "english": {
+      "title": "Ingliz tilidagi interfeys",
+      "text": "Profilda ilova tili sifatida English ni tanlash mumkin. So'zlar tarjimasi o'z tilingizda qoladi"
+    },
+    "langPicker": {
+      "title": "Tilni tanlash qulayroq",
+      "text": "Interfeys tili va tarjima tili alohida oynada tanlanadi — kirish sahifasida ham"
+    },
     "directions": {
       "title": "So'rash tartibini tanlang",
       "text": "Inglizcha so'z → tarjima, teskarisi yoki aralash. Sozlama «O'rganish», test va diktantda bor"

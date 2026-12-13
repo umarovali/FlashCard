@@ -1,10 +1,10 @@
 import type { Metadata, Viewport } from 'next'
-import { cookies } from 'next/headers'
+import { cookies, headers } from 'next/headers'
 import { Onest, Manrope, Noto_Sans } from 'next/font/google'
 import './globals.css'
 import { Providers } from '@/providers'
 import AppShell from '@/components/shared/AppShell'
-import { isLang, LANG_COOKIE } from '@/lib/lang'
+import { detectUiLang, isUiLang, LANG_COOKIE } from '@/lib/lang'
 import { HTML_LANG } from '@/lib/format'
 
 // Оба шрифта с кириллицей; cyrillic-ext нужен для кыргызских ң, ө, ү
@@ -43,9 +43,10 @@ export const viewport: Viewport = {
 }
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  // Язык из cookie → сервер сразу рендерит нужный язык, без мигания русского текста
+  // Язык из cookie → сервер сразу рендерит нужный язык, без мигания русского текста.
+  // Кто ещё не выбирал язык сам — по языку браузера (английский браузер → English)
   const saved = (await cookies()).get(LANG_COOKIE)?.value
-  const lang = isLang(saved) ? saved : 'ru'
+  const lang = isUiLang(saved) ? saved : detectUiLang((await headers()).get('accept-language'))
 
   return (
     <html lang={HTML_LANG[lang]} className={`${onest.variable} ${manrope.variable} ${notoSans.variable}`} suppressHydrationWarning>

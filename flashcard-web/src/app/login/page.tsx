@@ -4,11 +4,14 @@ import { Suspense, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Tabs } from 'antd-mobile'
 import { LeftOutline } from 'antd-mobile-icons'
+import { FiChevronDown, FiGlobe } from 'react-icons/fi'
 import { useTranslation } from 'react-i18next'
 import { motion, AnimatePresence } from 'motion/react'
 import { useAuth } from '@/store/auth'
 import { useLanguage } from '@/hooks/useLanguage'
-import { LANGS, type AuthResponse } from '@/lib/types'
+import { UI_LANGS, type AuthResponse } from '@/lib/types'
+import { LANG_NAMES } from '@/lib/lang'
+import LanguageSheet from '@/components/shared/LanguageSheet'
 import Logo from '@/components/shared/Logo'
 import { FormAlert } from '@/components/auth/fields'
 import VerifyPhone from '@/components/auth/VerifyPhone'
@@ -48,6 +51,7 @@ function LoginPage() {
   const [invite, setInvite] = useState(invited)
   // Почему нас перевели на этот шаг (например, «номер не зарегистрирован»)
   const [notice, setNotice] = useState<string>()
+  const [langOpen, setLangOpen] = useState(false)
 
   const go = (next: Mode, phoneDigits = digits, reason?: string) => {
     setDigits(phoneDigits)
@@ -70,19 +74,25 @@ function LoginPage() {
 
   return (
     <div className="flex min-h-dvh flex-col px-5 pb-8 pt-5">
-      <div className="flex justify-end gap-1.5">
-        {LANGS.map((l) => (
-          <button
-            key={l}
-            onClick={() => changeLanguage(l)}
-            className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${
-              lang === l ? 'bg-hero text-white' : 'glass text-brand-text'
-            }`}
-          >
-            {l.toUpperCase()}
-          </button>
-        ))}
+      <div className="flex justify-end">
+        <button
+          onClick={() => setLangOpen(true)}
+          aria-label={`${t('profile.interfaceLanguage')}: ${LANG_NAMES[lang]}`}
+          className="glass flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium text-brand-text outline-none focus-visible:ring-2 focus-visible:ring-brand/50"
+        >
+          <FiGlobe size={15} aria-hidden />
+          {LANG_NAMES[lang]}
+          <FiChevronDown size={15} aria-hidden />
+        </button>
       </div>
+      <LanguageSheet
+        visible={langOpen}
+        title={t('profile.interfaceLanguage')}
+        langs={UI_LANGS}
+        value={lang}
+        onChange={changeLanguage}
+        onClose={() => setLangOpen(false)}
+      />
 
       <div className="mt-6 flex flex-col items-center text-center">
         <Logo size={60} />

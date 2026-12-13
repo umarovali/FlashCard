@@ -297,5 +297,6 @@ const describe = (error: unknown) => (error instanceof Error ? error.message : S
 function langOf(code?: string): BotLang {
   if (code?.startsWith('ky')) return 'kg'
   if (code?.startsWith('uz')) return 'uz'
+  if (code?.startsWith('en')) return 'en'
   return 'ru'
 }

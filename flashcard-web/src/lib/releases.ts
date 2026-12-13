@@ -3,7 +3,7 @@
  * date — день выхода: ученик, который зарегистрировался позже, старой версии не видел,
  * и рассказывать ему «что изменилось» незачем.
  */
-export type NewsIcon = 'direction' | 'card' | 'scan' | 'book' | 'wifi'
+export type NewsIcon = 'direction' | 'card' | 'scan' | 'book' | 'wifi' | 'globe' | 'list'
 
 export interface Release {
   version: string
@@ -12,6 +12,14 @@ export interface Release {
 }
 
 export const RELEASES: Release[] = [
+  {
+    version: '1.4.0',
+    date: '2026-12-14T00:00:00+06:00',
+    items: [
+      { key: 'english', icon: 'globe' },
+      { key: 'langPicker', icon: 'list' },
+    ],
+  },
   {
     version: '1.3.0',
     date: '2026-12-14T00:00:00+06:00',

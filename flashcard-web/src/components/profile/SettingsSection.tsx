@@ -12,11 +12,11 @@ import { useSettings, type Accent } from '@/store/settings'
 import { speak } from '@/lib/speak'
 import { track } from '@/lib/track'
 import { Section } from '@/components/shared/ui'
+import LanguageSheet from '@/components/shared/LanguageSheet'
 import AccentPreview from './AccentPreview'
 import CardSkinPicker from './CardSkinPicker'
-import { LANGS } from '@/lib/types'
-
-const LANG_ITEMS = LANGS.map((l) => ({ value: l, label: l.toUpperCase() }))
+import { LANGS, UI_LANGS } from '@/lib/types'
+import { LANG_NAMES } from '@/lib/lang'
 
 // Флаги — SVG: эмодзи-флаги Windows не рисует и показывает буквы «GB», «US»
 const flag = (Flag: typeof GB) => <Flag className="block h-[14px] w-[21px] rounded-[3px] shadow-[0_0_0_1px_rgba(0,0,0,0.08)]" />
@@ -54,6 +54,8 @@ export default function SettingsSection() {
   const setTranslationLang = useSettings((s) => s.setTranslationLang)
   const accent = useSettings((s) => s.accent)
   const setAccent = useSettings((s) => s.setAccent)
+  // Какое окно выбора языка открыто: интерфейса или перевода
+  const [sheet, setSheet] = useState<'ui' | 'translation' | null>(null)
 
   // Пример «water» после смены акцента: показываем несколько секунд, повторное нажатие продлевает
   const [preview, setPreview] = useState<Accent | null>(null)
@@ -80,13 +82,14 @@ export default function SettingsSection() {
   return (
     <Section title={t('profile.settings')}>
       <List className="section-list">
-        <List.Item prefix={<FiGlobe className={icon} size={17} />} extra={<Chips items={LANG_ITEMS} value={lang} onChange={changeLanguage} />}>
+        <List.Item prefix={<FiGlobe className={icon} size={17} />} extra={<span className="text-sm text-muted">{LANG_NAMES[lang]}</span>} onClick={() => setSheet('ui')}>
           {t('profile.interfaceLanguage')}
         </List.Item>
         <List.Item
           prefix={<FiType className={icon} size={17} />}
           description={t('profile.translationLanguageHint')}
-          extra={<Chips items={LANG_ITEMS} value={mounted ? translationLang : 'ru'} onChange={setTranslationLang} />}
+          extra={<span className="text-sm text-muted">{LANG_NAMES[mounted ? translationLang : 'ru']}</span>}
+          onClick={() => setSheet('translation')}
         >
           {t('profile.translationLanguage')}
         </List.Item>
@@ -119,6 +122,23 @@ export default function SettingsSection() {
           {t('profile.notifications')}
         </List.Item>
       </List>
+      <LanguageSheet
+        visible={sheet === 'ui'}
+        title={t('profile.interfaceLanguage')}
+        langs={UI_LANGS}
+        value={lang}
+        onChange={changeLanguage}
+        onClose={() => setSheet(null)}
+      />
+      <LanguageSheet
+        visible={sheet === 'translation'}
+        title={t('profile.translationLanguage')}
+        hint={t('profile.translationLanguageHint')}
+        langs={LANGS}
+        value={translationLang}
+        onChange={setTranslationLang}
+        onClose={() => setSheet(null)}
+      />
     </Section>
   )
 }

@@ -9,6 +9,7 @@ import {
   IsOptional,
 } from 'class-validator'
 import { Transform } from 'class-transformer'
+import { BOT_LANGS, type BotLang } from '../telegram-bot.texts'
 import { PHONE_MESSAGE, PHONE_REGEX } from '../../common/constants'
 
 const trim = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value)
@@ -44,8 +45,8 @@ export class SendOtpDto extends PhonePurpose {
 
   /** Язык интерфейса — на нём бот напишет сообщение с кодом */
   @IsOptional()
-  @IsIn(['ru', 'kg', 'uz'])
-  lang?: 'ru' | 'kg' | 'uz'
+  @IsIn(BOT_LANGS)
+  lang?: BotLang
 }
 
 export class VerifyOtpDto extends PhonePurpose {

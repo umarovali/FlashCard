@@ -1,12 +1,12 @@
-import type { Lang } from './types'
+import type { UiLang } from './types'
 
 /** Код языка интерфейса → локаль для Intl (дата, числа) */
-export const INTL_LOCALE: Record<Lang, string> = { ru: 'ru-RU', kg: 'ky-KG', uz: 'uz-Latn-UZ' }
+export const INTL_LOCALE: Record<UiLang, string> = { ru: 'ru-RU', kg: 'ky-KG', uz: 'uz-Latn-UZ', en: 'en-GB' }
 
 /** Атрибут <html lang>: для кыргызского ISO-код — ky */
-export const HTML_LANG: Record<Lang, string> = { ru: 'ru', kg: 'ky', uz: 'uz' }
+export const HTML_LANG: Record<UiLang, string> = { ru: 'ru', kg: 'ky', uz: 'uz', en: 'en' }
 
-export const formatDate = (iso: string | Date, lang: Lang, opts: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'long', year: 'numeric' }) =>
+export const formatDate = (iso: string | Date, lang: UiLang, opts: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'long', year: 'numeric' }) =>
   new Intl.DateTimeFormat(INTL_LOCALE[lang], opts).format(new Date(iso))
 
 /** +996700123456 → +996 700 123 456 */
